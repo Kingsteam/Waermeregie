@@ -1050,3 +1050,191 @@ def test_normal_block_ends_early_when_water_hot_and_target_reached():
     state = {**engine.empty_state(), "block_start": now.isoformat(), "starts": [now.isoformat()]}
     r = run(cfg, state, obs(now + timedelta(minutes=45), wz=20.6, sz=18.6, stove=_burning(75)))
     assert r.state["block_start"] is not None
+
+
+# --- Raum mit Personen zu kühl (28.11.2026) ------------------------------------------
+# Komfort Mo 06:10: Wohnzimmer 21 (Gewicht 3), Schlafzimmer 19 (Gewicht 1). Ein warmes
+# Schlafzimmer darf ein kühles, bewohntes Wohnzimmer nicht "wegrechnen".
+
+
+def test_cold_room_with_people_starts_stove_although_house_average_is_fine():
+    cfg = sample_config(mode="active")
+    r = run(cfg, engine.empty_state(), obs(at(16, "06:10"), wz=20.4, sz=21.0, stove=_idle(30.0)))
+    assert r.status["house"]["deficit_k"] < cfg["parameters"]["start_below_k"]
+    assert ("stove_start",) in r.actions
+    assert any("Wohnzimmer 0,6 K unter Ziel" in t for t in r.log)
+    need = r.status["stove"]["room_need"]
+    assert need["room"] == "wohnzimmer" and need["deficit_k"] == 0.6
+    assert need["rooms"] == ["wohnzimmer"] and need["need_k"] == 0.6
+
+
+def test_cold_room_without_people_does_not_start_stove():
+    cfg = sample_config(mode="active")
+    o = obs(at(16, "06:10"), wz=20.4, sz=21.0, occupied=False, stove=_idle(30.0))
+    r = run(cfg, engine.empty_state(), o)
+    assert ("stove_start",) not in r.actions
+    assert r.status["stove"]["room_need"] is None
+
+
+def test_room_left_recently_still_counts():
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    o = obs(now, wz=20.4, sz=21.0, empty_since=now - timedelta(minutes=10), stove=_idle(30.0))
+    r = run(cfg, engine.empty_state(), o)
+    assert ("stove_start",) in r.actions
+
+
+def test_room_demand_can_be_switched_off():
+    cfg = sample_config(mode="active")
+    cfg["parameters"]["room_start_below_k"] = 0
+    r = run(cfg, engine.empty_state(), obs(at(16, "06:10"), wz=20.4, sz=21.0, stove=_idle(30.0)))
+    assert ("stove_start",) not in r.actions
+
+
+def test_room_demand_only_when_scene_allows_stove():
+    cfg = sample_config(mode="active")
+    # 23:00 Nacht: nur Frostschutz
+    r = run(cfg, engine.empty_state(), obs(at(16, "23:00"), wz=15.5, sz=19.0, stove=_idle(30.0)))
+    assert r.status["stove"]["room_need"] is None
+
+
+def test_cold_room_uses_boiler_heat_when_enough_then_starts_if_room_stays_cold():
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    # 50 °C: 10 K über der Untergrenze 40 °C, gebraucht 0,6 K x 6 = 3,6 K -> reicht
+    r = run(cfg, engine.empty_state(), obs(now, wz=20.4, sz=21.0, stove=_idle(50.0)))
+    assert ("stove_start",) not in r.actions
+    assert r.status["stove"]["residual"] is True
+    assert ("radiator", "climate.heizung_wohnzimmer", 22.0) in r.actions  # 21 + 1
+    assert not any(a[0] == "radiator" and a[2] == 20.0 for a in r.actions)  # Schlafzimmer zu
+    assert any("das reicht" in t for t in r.log)
+    # 15 min später kein Anstieg im Raum: der Ofen startet
+    r = run(cfg, r.state, obs(now + timedelta(minutes=15), wz=20.4, sz=21.0, stove=_idle(48.0)))
+    assert ("stove_start",) in r.actions
+    assert any("reicht nicht" in t for t in r.log)
+
+
+def test_cold_room_starts_stove_at_once_when_boiler_heat_is_too_little():
+    cfg = sample_config(mode="active")
+    # 43 °C: nur 3 K nutzbar, gebraucht 3,6 K
+    r = run(cfg, engine.empty_state(), obs(at(16, "06:10"), wz=20.4, sz=21.0, stove=_idle(43.0)))
+    assert ("stove_start",) in r.actions
+
+
+def test_boiler_heat_runs_out_starts_stove_without_waiting():
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    r = run(cfg, engine.empty_state(), obs(now, wz=20.4, sz=21.0, stove=_idle(50.0)))
+    assert ("stove_start",) not in r.actions
+    r = run(cfg, r.state, obs(now + timedelta(minutes=5), wz=20.4, sz=21.0, stove=_idle(42.0)))
+    assert ("stove_start",) in r.actions
+
+
+def test_residual_heat_factor_is_learned_when_room_warms():
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    r = run(cfg, engine.empty_state(), obs(now, wz=20.4, sz=21.0, stove=_idle(60.0)))
+    assert r.status["stove"]["residual"] is True
+    # Raum 0,5 K wärmer, Wasser 5 K kälter: 10 K Kessel je K Raum
+    r = run(cfg, r.state, obs(now + timedelta(minutes=10), wz=20.9, sz=21.0, stove=_idle(55.0)))
+    assert r.state["room_residual"] is None
+    assert r.state["learn"]["values"]["residual_k_per_k"] == 10.0
+    assert r.state["learn"]["samples"]["residual_k_per_k"] == 1
+    assert any("Restwärme" in t and "Gelernt" in t for t in r.log)
+
+
+def test_block_continues_while_room_with_people_is_below_target():
+    cfg = sample_config(mode="active")
+    start = at(16, "06:10")
+    r = run(cfg, engine.empty_state(), obs(start, wz=20.4, sz=21.0, stove=_idle(30.0)))
+    assert ("stove_start",) in r.actions
+    burning = StoveObs(available=True, on=True, burning=True, water_c=60.0)
+    # nach 91 min: Haus im Mittel über Ziel (Schlafzimmer warm), Wohnzimmer noch 0,2 K zu kalt
+    later = start + timedelta(minutes=91)
+    r = run(cfg, r.state, obs(later, wz=20.8, sz=22.0, stove=burning))
+    assert r.status["house"]["deficit_k"] <= -cfg["parameters"]["stop_above_k"]
+    assert ("stove_stop",) not in r.actions
+    # Wohnzimmer hat sein Ziel: jetzt ist das Ziel erreicht
+    r = run(cfg, r.state, obs(later + timedelta(minutes=10), wz=21.0, sz=22.0, stove=burning))
+    assert ("stove_stop",) in r.actions
+
+
+def test_too_warm_stop_waits_while_room_with_people_is_cold():
+    cfg = sample_config(mode="active")
+    start = at(16, "06:10")
+    r = run(cfg, engine.empty_state(), obs(start, wz=20.4, sz=21.0, stove=_idle(30.0)))
+    burning = StoveObs(available=True, on=True, burning=True, water_c=60.0)
+    # Schlafzimmer sehr warm, Haus im Mittel 1,5 K über Ziel, Wohnzimmer aber 0,6 K zu kalt
+    r = run(cfg, r.state, obs(start + timedelta(minutes=40), wz=20.4, sz=26.8, stove=burning))
+    assert r.status["house"]["deficit_k"] <= -cfg["parameters"]["hard_stop_above_k"]
+    assert ("stove_stop",) not in r.actions
+
+
+def test_room_felt_cold_counts_even_without_people():
+    """Rückmeldung "zu kalt" für einen Raum: er braucht Wärme, auch ohne Melder."""
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    state = {
+        **engine.empty_state(),
+        "room_boost": {
+            "schlafzimmer": {"delta": 1.0, "until": (now + timedelta(hours=1)).isoformat()}
+        },
+    }
+    # Wohnzimmer leer und warm, Schlafzimmer 18,5 bei Ziel 19 + 1
+    o = obs(now, wz=22.0, sz=18.5, occupied=False, stove=_idle(30.0))
+    r = run(cfg, state, o)
+    assert r.status["stove"]["room_need"]["room"] == "schlafzimmer"
+    assert ("stove_start",) in r.actions
+
+
+def test_boiler_heat_is_compared_with_what_all_cold_rooms_need():
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    state = {
+        **engine.empty_state(),
+        "room_boost": {
+            "schlafzimmer": {"delta": 1.0, "until": (now + timedelta(hours=1)).isoformat()}
+        },
+    }
+    # Wohnzimmer 0,6 K + Schlafzimmer 1,5 K = 2,1 K x 6 = 12,6 K; 50 °C gibt nur 10 K
+    r = run(cfg, state, obs(now, wz=20.4, sz=18.5, stove=_idle(50.0)))
+    assert r.status["stove"]["room_need"]["need_k"] == 2.1
+    assert ("stove_start",) in r.actions
+    # 55 °C gibt 15 K: reicht für beide, beide Heizkörper auf, Ofen bleibt aus
+    state = {**engine.empty_state(), "room_boost": state["room_boost"]}
+    r = run(cfg, state, obs(now, wz=20.4, sz=18.5, stove=_idle(55.0)))
+    assert ("stove_start",) not in r.actions
+    assert ("radiator", "climate.heizung_wohnzimmer", 22.0) in r.actions
+    assert ("radiator", "climate.heizung_schlafzimmer", 21.0) in r.actions
+
+
+def test_block_steers_heat_away_from_rooms_already_warm():
+    cfg = sample_config(mode="active")
+    # Wohnzimmer kalt, Schlafzimmer schon 2 K über Ziel: dort kein Zuschlag
+    r = run(cfg, engine.empty_state(), obs(at(16, "06:10"), wz=20.0, sz=21.0, stove=_idle(30.0)))
+    assert ("stove_start",) in r.actions
+    assert ("radiator", "climate.heizung_wohnzimmer", 22.0) in r.actions
+    assert ("radiator", "climate.heizung_schlafzimmer", 19.0) in r.actions
+
+
+def test_cold_checks_boiler_heat_against_whole_house_need_first():
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    state = {**engine.empty_state(), "warmup": _cold(now)}
+    # Ziele 22 / 20: Bedarf 2 + 1,5 = 3,5 K x 6 = 21 K; 50 °C gibt nur 10 K -> gleich Ofen
+    r = run(cfg, state, obs(now, wz=20.0, sz=18.5, stove=_idle(50.0)))
+    assert ("stove_start",) in r.actions
+
+
+def test_house_too_cold_uses_boiler_heat_first_when_enough():
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    # Haus im Mittel 0,9 K zu kalt: Bedarf 1 + 0,5 = 1,5 K x 6 = 9 K; 52 °C gibt 12 K
+    r = run(cfg, engine.empty_state(), obs(now, wz=20.0, sz=18.5, stove=_idle(52.0)))
+    assert r.status["house"]["deficit_k"] >= cfg["parameters"]["start_below_k"]
+    assert ("stove_start",) not in r.actions
+    assert r.status["stove"]["residual"] is True
+    assert "Restwärme" in r.status["stove"]["reason"]
+    # Kessel abgekühlt: jetzt der Ofen
+    r = run(cfg, r.state, obs(now + timedelta(minutes=10), wz=20.1, sz=18.6, stove=_idle(45.0)))
+    assert ("stove_start",) in r.actions

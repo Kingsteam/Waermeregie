@@ -38,6 +38,7 @@ WEEKDAYS: Final = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 # (min, max) je Parameter. Werte außerhalb werden beim Speichern abgelehnt.
 PARAMETER_LIMITS: Final[dict[str, tuple[float, float]]] = {
     "start_below_k": (0.1, 3.0),
+    "room_start_below_k": (0.0, 3.0),  # Raum mit Personen so weit unter Ziel: Wärme; 0 = aus
     "stop_above_k": (0.0, 2.0),
     "hard_stop_above_k": (0.0, 5.0),  # so weit über Ziel: sofort aus, auch von Hand; 0 = aus
     "min_burn_min": (30, 360),  # kürzer als 30 min Brennen ist Takten
@@ -103,6 +104,7 @@ MIN_RADIATOR_STEP_K: Final = 0.5  # Heizkörper erst ab dieser Änderung neu set
 
 DEFAULT_PARAMETERS: Final[dict[str, float]] = {
     "start_below_k": 0.5,
+    "room_start_below_k": 0.5,
     "stop_above_k": 0.3,
     "hard_stop_above_k": 1.5,
     "min_burn_min": 90,

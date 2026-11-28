@@ -363,8 +363,13 @@ export interface Hass {
 
 /** Gelerntes Zusammenspiel Kessel und Heizkörper */
 export interface Learn {
-  values: { selfoff_c: number | null; afterheat_k: number | null; cool_k_min: number | null };
-  samples: { selfoff_c: number; afterheat_k: number; cool_k_min: number };
+  values: {
+    selfoff_c: number | null;
+    afterheat_k: number | null;
+    cool_k_min: number | null;
+    residual_k_per_k: number | null;
+  };
+  samples: { selfoff_c: number; afterheat_k: number; cool_k_min: number; residual_k_per_k: number };
   updated: string | null;
   min_samples: number;
   dump_start_c: number;

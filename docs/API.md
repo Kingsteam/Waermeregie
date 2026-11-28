@@ -80,6 +80,7 @@ Entitäten werden im Panel immer als **entity_id** übergeben. Python speichert 
   "week": {"mon": "buero", "tue": "buero", "wed": "homeoffice", "thu": "buero", "fri": "homeoffice", "sat": "wochenende", "sun": "wochenende", "holiday": "wochenende"},
   "parameters": {
     "start_below_k": 0.5, "stop_above_k": 0.3,
+    "room_start_below_k": 0.5,         // Raum mit Personen so weit unter Ziel: Restwärme über seine Heizkörper, sonst Ofenstart (0 = aus)
     "hard_stop_above_k": 1.5,          // so weit über Ziel: Block endet nach frühestens 30 min, Handstart wird ausgeschaltet (0 = aus)
     "min_burn_min": 90, "max_burn_min": 300, "min_pause_min": 60, "max_starts_per_day": 4,
     "opening_grace_min": 2, "opening_stop_min": 10, "opening_empty_room_min": 1, "opening_recovery_min": 20, "opening_check_min": 60, "sensor_hold_min": 30, "sensor_alert_min": 60,
@@ -135,8 +136,8 @@ Grenzen (aus `const.py`, werden beim Speichern geprüft): siehe `defaults.limits
   },
   "house": {"deficit_k": 0.7, "outdoor_c": 4.5, "temperature_c": 20.6, "target_c": 21.0},   // Mittel der Wohnräume (nach Wichtigkeit)
   "warmup": null,                      // oder {"start_at": "…", "until": "…", "arrive": "…"|null, "active": true, "cold": false}  (cold = „Mir ist kalt“)
-  "learn": {"values": {"selfoff_c": 85.0, "afterheat_k": 12.5, "cool_k_min": 0.8},   // gleitende Mittelwerte (null = noch keine)
-            "samples": {"selfoff_c": 4, "afterheat_k": 3, "cool_k_min": 1}, "updated": "…",
+  "learn": {"values": {"selfoff_c": 85.0, "afterheat_k": 12.5, "cool_k_min": 0.8, "residual_k_per_k": 6.0},   // gleitende Mittelwerte (null = noch keine)
+            "samples": {"selfoff_c": 4, "afterheat_k": 3, "cool_k_min": 1, "residual_k_per_k": 2}, "updated": "…",
             "min_samples": 3, "dump_start_c": 67.5},                                 // wirkt erst ab min_samples
   "rooms": [
     {"id": "wohnzimmer", "name": "Wohnzimmer", "temperature": 20.3, "target": 21, "deficit_k": 0.7,

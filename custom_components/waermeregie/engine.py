@@ -117,6 +117,8 @@ def empty_state() -> dict[str, Any]:
         "power": None,  # zuletzt gesetzte Leistungsstufe
         # Aufheizen: {"start_at", "until", "arrive", "started"}
         "warmup": None,
+        # Raum mit Personen zu kühl: erst Restwärme über seine Heizkörper, dann Ofen
+        "room_residual": None,
         "prepare_since": None,  # sanfter Start: seit wann die Heizkörper vorlaufen
         "start_cmd": None,  # eigener Startbefehl, noch nicht vom Ofen bestätigt
         "self_off_since": None,  # Ofen hat im Block selbst abgeschaltet (Wasser heiß)
@@ -142,7 +144,13 @@ def _fmt_c(value: float | None) -> str:
 
 
 def _unwanted_ignition(
-    state: dict, now: datetime, p: dict, house_deficit, warmup_active: bool, frost_need: bool
+    state: dict,
+    now: datetime,
+    p: dict,
+    house_deficit,
+    warmup_active: bool,
+    frost_need: bool,
+    room_need: bool = False,
 ) -> bool:
     """Ofen brennt ohne Block: von selbst gezündet statt von Hand eingeschaltet?
 
@@ -155,7 +163,7 @@ def _unwanted_ignition(
     last_stop = _dt(state.get("last_stop"))
     if last_stop is None or now - last_stop >= timedelta(minutes=REIGNITE_WINDOW_MIN):
         return False
-    if warmup_active or frost_need:
+    if warmup_active or frost_need or room_need:
         return False
     return house_deficit is not None and house_deficit < p["start_below_k"]
 
@@ -306,6 +314,11 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
     alerts = []
     long_opening = False
     temp_sum = target_sum = temp_weight = 0.0
+    # Räume, in denen gerade jemand ist (oder vor kurzem war), mit ihrer Abweichung vom Ziel:
+    # der Durchschnitt des Hauses darf ein kaltes Wohnzimmer nicht wegrechnen (28.11.2026)
+    lived: list[dict] = []
+    house_need = 0.0  # Summe der Abweichungen aller Räume unter Ziel (K), für die Restwärme
+    below: list[dict] = []  # alle Räume unter Ziel (nicht offen)
     for room in config["rooms"]:
         ro = obs.rooms.get(room["id"], RoomObs())
         target = room["targets"].get(target_scene["id"], target_scene["default_target"])
@@ -371,6 +384,26 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             temp_sum += room["importance"] * ro.temperature
             target_sum += room["importance"] * target
             temp_weight += room["importance"]
+            recently = (
+                ro.occupied is False
+                and ro.empty_since is not None
+                and now - ro.empty_since < timedelta(minutes=p["presence_empty_min"])
+            )
+            # "zu kalt" für diesen Raum gemeldet: zählt wie ein Raum mit Personen
+            felt = bool(room_boost and room_boost["delta"] > 0)
+            if not is_open and recover_until is None:
+                house_need += max(0.0, deficit)
+                if deficit > 0:
+                    below.append({"id": room["id"], "temp": ro.temperature})
+                if ro.occupied or recently or felt:
+                    lived.append(
+                        {
+                            "id": room["id"],
+                            "name": room["name"],
+                            "deficit": deficit,
+                            "temp": ro.temperature,
+                        }
+                    )
         room_status.append(
             {
                 "id": room["id"],
@@ -389,6 +422,16 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             }
         )
     house_deficit = round(weighted_sum / weight_total, 2) if weight_total else None
+    room_k = p.get("room_start_below_k", 0) or 0
+    # bewohnte (oder als kalt gemeldete) Räume, die so weit unter Ziel sind, dass sie Wärme
+    # brauchen; cold_room = der kälteste, need_k = was alle zusammen brauchen
+    needy: list[dict] = []
+    if room_k and policy == STOVE_ALLOW:
+        needy = sorted((r for r in lived if r["deficit"] >= room_k), key=lambda r: -r["deficit"])
+    cold_room = needy[0] if needy else None
+    need_k = round(sum(r["deficit"] for r in needy), 2)
+    # bewohnte Räume noch unter Ziel: ein Block endet noch nicht als "Ziel erreicht"
+    lived_below = bool(room_k) and any(r["deficit"] > 0 for r in lived)
 
     # Kesselschutz: Wasser zu heiß, Wärme kann nicht weg
     water = obs.stove.water_c
@@ -446,7 +489,9 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
 
     # Haus deutlich über Ziel: kein Block soll weiterlaufen, auch kein von Hand gestarteter
     hard = p["hard_stop_above_k"]
-    too_warm = bool(hard) and house_deficit is not None and house_deficit <= -hard
+    too_warm = (
+        bool(hard) and house_deficit is not None and house_deficit <= -hard and cold_room is None
+    )
 
     # Ofen: externe Änderungen übernehmen (nur aktiv, im Schatten ist alles gedacht)
     in_block = state["block_start"] is not None
@@ -498,7 +543,9 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             not in_block
             and obs.stove.on
             and not obs.stove.error
-            and _unwanted_ignition(state, now, p, house_deficit, warmup_active, frost_need)
+            and _unwanted_ignition(
+                state, now, p, house_deficit, warmup_active, frost_need, cold_room is not None
+            )
         ):
             # 20.11.2026: Hydro-Ofen zündet nach dem Abkühlen von selbst wieder, obwohl die
             # Regel den Block beendet hat. Nicht als Handstart übernehmen (das hielt ihn
@@ -576,12 +623,19 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
         if house_deficit is not None
         else "keine Raumtemperatur bekannt"
     )
+    room_txt = (
+        ", ".join(f"{r['name']} {_fmt_k(r['deficit'])} K" for r in needy) + " unter Ziel"
+        if needy
+        else ""
+    )
 
     residual_open = False  # "Mir ist kalt": Heizkörper offen, Ofen aus (Restwärme)
+    # Räume mit Personen zu kühl: nur ihre Heizkörper offen, Ofen aus (Restwärme im Kessel)
+    room_residual_ids: set[str] = set()
     if in_block:
         block_start = _dt(state["block_start"])
         elapsed = (now - block_start).total_seconds() / 60
-        reached = house_deficit is None or house_deficit <= -p["stop_above_k"]
+        reached = (house_deficit is None or house_deficit <= -p["stop_above_k"]) and not lived_below
         stop_reason = None
         if obs.stove.error:
             stop_reason = "Ofen meldet eine Störung"
@@ -678,6 +732,9 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
                 and not warmup.get("residual_done")
             )
             if usable and res is None:
+                # gleich nachrechnen: reicht die Wärme im Kessel für alle Räume unter Ziel?
+                usable = learning.residual_enough(learn, water, house_need)
+            if usable and res is None:
                 res = warmup["residual"] = {"since": now.isoformat(), "temp": house_temp}
                 log.append(
                     f"Mir ist kalt: im Kessel sind noch {_fmt_c(water)} °C, Heizkörper "
@@ -707,7 +764,65 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             warmup_start = not usable
         if residual_open:
             want_comfort = False
-        want = want_comfort or warmup_start or (frost_need and policy != STOVE_DENY)
+        # Wärme nötig (Haus im Mittel oder Räume mit Personen): zuerst die Wärme im Kessel.
+        # Reicht sie für alle Räume unter Ziel zusammen (Wasser über RESIDUAL_FLOOR_C,
+        # gelernt je K Raum), öffnen nur deren Heizkörper und der Ofen bleibt aus; sonst
+        # startet er gleich. Das Haus ohne Puffer ist der Speicher (Besitzer 28.11.2026).
+        want_heat = False
+        heat_rooms = below if want_comfort else needy
+        heat_need = round(house_need, 2) if want_comfort else need_k
+        heat_txt = deficit_txt if want_comfort else room_txt
+        rres = state.get("room_residual")
+        prev = rres
+        busy = warmup_start or residual_open
+        ids = {r["id"] for r in heat_rooms}
+        if not heat_rooms or busy or (rres is not None and set(rres.get("rooms") or {}) != ids):
+            rres = None
+        temps = {r["id"]: r["temp"] for r in heat_rooms}
+        if heat_rooms and rres is None and not busy:
+            enough = bool(p["cold_residual_c"]) and learning.residual_enough(
+                learn, water, heat_need
+            )
+            rres = {
+                "rooms": dict(temps),  # Temperatur je Raum bei der letzten Prüfung
+                "start": dict(temps),
+                "since": now.isoformat(),
+                "start_water": water,
+                "done": not enough,
+            }
+            if enough:
+                log.append(
+                    f"{heat_txt}: im Kessel sind noch {_fmt_c(water)} °C, das reicht, "
+                    "Heizkörper dort öffnen, der Ofen bleibt aus"
+                )
+        elif rres is not None and not rres["done"]:
+            # laufend nachrechnen; nach COLD_RESIDUAL_CHECK_MIN müssen die Räume wärmer sein
+            enough = learning.residual_enough(learn, water, heat_need)
+            if enough and now - _dt(rres["since"]) >= timedelta(minutes=COLD_RESIDUAL_CHECK_MIN):
+                rise = sum(t - rres["rooms"][rid] for rid, t in temps.items())
+                if rise >= COLD_RESIDUAL_RISE_K:
+                    rres.update(since=now.isoformat(), rooms=dict(temps))
+                else:
+                    enough = False
+            if not enough:
+                rres["done"] = True
+                log.append(f"{heat_txt}: die Wärme im Kessel reicht nicht, Ofen startet")
+        if prev is not None and not prev.get("done") and (rres is not prev or rres["done"]):
+            # Restwärme-Phase vorbei: Abkühlung des Wassers je K Raum lernen
+            now_temps = {r["id"]: r["temperature"] for r in room_status}
+            if learning.residual_sample(
+                learn, prev.get("start") or {}, prev, water, now_temps, now
+            ):
+                log.append(
+                    "Gelernt: Restwärme, etwa "
+                    f"{_fmt_k(learn['values']['residual_k_per_k'])} K Kessel je K Raum"
+                )
+        if rres is not None:
+            want_heat = rres["done"]
+            if not rres["done"]:
+                room_residual_ids = set(rres["rooms"])
+        state["room_residual"] = rres
+        want = want_heat or warmup_start or (frost_need and policy != STOVE_DENY)
         blocker = None
         phase = "idle"
         if obs.stove.error:
@@ -738,8 +853,10 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             blocker, phase = f"schon {starts_today} Starts heute", "blocked"
         if warmup_start:
             why = f"{'Mir ist kalt' if warmup.get('cold') else 'Aufheizen'} ({deficit_txt})"
+        elif want_heat:
+            why = deficit_txt if want_comfort else room_txt
         else:
-            why = deficit_txt if want_comfort else "Frostschutz"
+            why = "Frostschutz"
         prepare = _dt(state["prepare_since"])
         if want and blocker is None and soft and (prepare is None or now - prepare < soft):
             # Sanfter Start: erst die Heizkörper öffnen, damit das Wasser die
@@ -765,6 +882,7 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             state["reignite_watch"] = None
             state["block_manual"] = False
             state["block_warmup"] = warmup_active
+            state["room_residual"] = None
             if warmup_start:
                 warmup["started"] = True
             starts_today += 1
@@ -783,6 +901,12 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             if residual_open:
                 reason = (
                     f"Mir ist kalt: Restwärme im Kessel ({_fmt_c(water)} °C) wird genutzt, "
+                    "Ofen bleibt aus"
+                )
+            elif room_residual_ids:
+                reason = (
+                    f"{deficit_txt if want_comfort else room_txt}: Restwärme im Kessel "
+                    f"({_fmt_c(water)} °C) wird genutzt, "
                     "Ofen bleibt aus"
                 )
 
@@ -821,7 +945,11 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
         elif overheat:
             setpoint = OVERHEAT_RADIATOR_C  # Wärme aus dem Kessel abführen
         else:
-            if in_block_now or preparing or residual_open:
+            heating = in_block_now or preparing or residual_open
+            warm_enough = rs["deficit_k"] is not None and rs["deficit_k"] <= -p["stop_above_k"]
+            if (heating and not warm_enough) or room["id"] in room_residual_ids:
+                # Wärme lenken: Räume, die ihr Ziel schon haben, bekommen nichts extra,
+                # so geht das Heizwasser in die kühlen Räume
                 setpoint = rs["target"] + p["radiator_boost_k"]
             else:
                 setpoint = rs["target"]
@@ -904,7 +1032,17 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             "power_level": power,
             "start_at": ((_dt(state["prepare_since"]) + soft).isoformat() if preparing else None),
             "self_off": self_off_since is not None,
-            "residual": residual_open,
+            "residual": residual_open or bool(room_residual_ids),
+            "room_need": (
+                {
+                    "room": cold_room["id"],
+                    "deficit_k": cold_room["deficit"],
+                    "rooms": [r["id"] for r in needy],
+                    "need_k": need_k,
+                }
+                if cold_room
+                else None
+            ),
             "overheat": overheat,
             "dump": dump_active,
             "dump_level": round(dump_level, 2),
