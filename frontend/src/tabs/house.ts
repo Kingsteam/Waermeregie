@@ -4,7 +4,7 @@ import { notifyServices } from "../entities";
 import type { I18nKey } from "../i18n";
 import { baseStyles } from "../styles";
 import { resetLearning } from "../api";
-import type { Config, Defaults, Notifications, NotifyKind, Status } from "../types";
+import type { Config, Defaults, Learn, Notifications, NotifyKind, Status } from "../types";
 import { DEFAULT_NOTIFICATIONS, formatNumber, normalizeLimit, normalizeTimeInput, paramLimits, quietValid, withinLimit } from "../util";
 import { EditorBase, readNumber } from "./editor-base";
 
@@ -21,6 +21,7 @@ const PARAM_GROUPS: { group: I18nKey; params: ParamDef[]; extra?: "warmup_scene"
     group: "pgroup.stove",
     params: [
       { key: "start_below_k", unit: "K", step: 0.1 },
+      { key: "room_start_below_k", unit: "K", step: 0.1 },
       { key: "stop_above_k", unit: "K", step: 0.1 },
       { key: "hard_stop_above_k", unit: "K", step: 0.1 },
       { key: "min_burn_min", unit: "min", step: 5 },
@@ -484,7 +485,7 @@ export class WrHouseEditor extends EditorBase {
     const learn = this.status?.learn;
     const fmt = (v: number | null | undefined, unit: string, digits = 1) =>
       v === null || v === undefined ? "–" : `${formatNumber(v, this.lang, digits)} ${unit}`;
-    const row = (key: "selfoff_c" | "afterheat_k" | "cool_k_min", unit: string, digits = 1) =>
+    const row = (key: keyof Learn["values"], unit: string, digits = 1) =>
       html`<tr>
         <td>${t(`learn.${key}` as I18nKey)}</td>
         <td><b>${fmt(learn?.values[key], unit, digits)}</b></td>
@@ -498,6 +499,7 @@ export class WrHouseEditor extends EditorBase {
       ${learn
         ? html`<table class="learn">
               ${row("selfoff_c", "°C", 0)} ${row("afterheat_k", "K")} ${row("cool_k_min", "K/min", 2)}
+              ${row("residual_k_per_k", "K/K")}
               <tr>
                 <td>${t("learn.dump_start_c")}</td>
                 <td><b>${fmt(learn.dump_start_c, "°C", 0)}</b></td>

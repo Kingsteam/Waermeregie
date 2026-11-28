@@ -5,6 +5,8 @@ Gemessen wird aus dem laufenden Betrieb:
   afterheat_k  Nachwärme: wie weit das Wasser nach dem Abschalten noch steigt
                (Höchstwert in AFTERHEAT_WINDOW_MIN minus Wert beim Abschalten)
   cool_k_min   wie schnell das Wasser während der Wärmeabfuhr abkühlt (nur Info)
+  residual_k_per_k  Restwärme: so viel K kühlt das Kesselwasser ab, bis ein Raum 1 K
+               wärmer ist (Ofen aus, nur die Heizkörper dieses Raums offen)
 
 Jeder Wert ist ein gleitender Mittelwert (EMA). Daraus ergibt sich die
 Startschwelle der Wärmeabfuhr. Lernen kann sie nur senken (früher öffnen),
@@ -31,8 +33,21 @@ SELFOFF_MARGIN_K: float = 2.0  # bzw. so weit unter der Selbstabschaltung
 SAFETY_K: float = 3.0  # zusätzlicher Abstand
 DEFAULT_PEAK_C: float = 85.0
 
-KEYS = ("selfoff_c", "afterheat_k", "cool_k_min")
-LIMITS = {"selfoff_c": SELFOFF_LIMITS, "afterheat_k": AFTERHEAT_LIMITS, "cool_k_min": COOL_LIMITS}
+# Restwärme: darunter geben die Heizkörper kaum noch Wärme ab
+RESIDUAL_FLOOR_C: float = 40.0
+# Startwert, bis gelernt: am 28.11.2026 kühlte das Wasser bei offenen Heizkörpern (Ofen aus)
+# um 15 K, während die Räume zusammen 2,8 K wärmer wurden (gut 5), abends 6 K für 1,6 K
+RESIDUAL_DEFAULT_K_PER_K: float = 6.0
+RESIDUAL_LIMITS: tuple[float, float] = (3.0, 40.0)
+RESIDUAL_MIN_RISE_K: float = 0.2  # erst ab so viel Anstieg im Raum ist eine Messung brauchbar
+
+KEYS = ("selfoff_c", "afterheat_k", "cool_k_min", "residual_k_per_k")
+LIMITS = {
+    "selfoff_c": SELFOFF_LIMITS,
+    "afterheat_k": AFTERHEAT_LIMITS,
+    "cool_k_min": COOL_LIMITS,
+    "residual_k_per_k": RESIDUAL_LIMITS,
+}
 
 
 def empty() -> dict[str, Any]:
@@ -94,6 +109,47 @@ def learned(learn: dict, key: str) -> float | None:
     if int(learn["samples"].get(key) or 0) < MIN_SAMPLES:
         return None
     return learn["values"].get(key)
+
+
+def residual_factor(learn: dict) -> float:
+    """K Kesselwasser je K Raum: gelernt oder vorsichtiger Startwert."""
+    value = learned(learn, "residual_k_per_k")
+    return RESIDUAL_DEFAULT_K_PER_K if value is None else value
+
+
+def residual_enough(learn: dict, water: float | None, deficit_k: float) -> bool:
+    """Reicht die Wärme im Kessel, um den Raum um deficit_k zu wärmen (ohne Ofen)?"""
+    if not plausible(water):
+        return False
+    return water - RESIDUAL_FLOOR_C >= residual_factor(learn) * max(0.0, deficit_k)
+
+
+def residual_sample(
+    learn: dict,
+    start_temps: dict,
+    phase: dict,
+    water: float | None,
+    temps: dict,
+    now: datetime,
+) -> bool:
+    """Ende einer Restwärme-Phase: Abkühlung des Wassers je K Anstieg der Räume lernen.
+
+    start_temps: Temperatur je Raum beim Beginn, temps: jetzt. Der Anstieg aller Räume
+    zählt zusammen, weil das Wasser die Wärme an alle offenen Heizkörper abgibt.
+    """
+    w0 = phase.get("start_water")
+    if not (plausible(w0) and plausible(water)) or not start_temps:
+        return False
+    rise = 0.0
+    for rid, t0 in start_temps.items():
+        t = temps.get(rid)
+        if t is None or t0 is None:
+            return False
+        rise += t - t0
+    drop = w0 - water
+    if rise < RESIDUAL_MIN_RISE_K or drop <= 0:
+        return False
+    return add_sample(learn, "residual_k_per_k", round(drop / rise, 2), now)
 
 
 def effective_start(learn: dict, start_c: float, lower_c: float, overheat_c: float) -> float:

@@ -312,6 +312,7 @@ async def test_active_mode_takes_over_stove_functions(
         water_sensor="sensor.ofen_wasser",
     )
     cfg["mode"] = "active"
+    cfg["parameters"]["cold_residual_c"] = 0  # 58,5 °C würden sonst erst als Restwärme genutzt
     msg = await save(hass, client, cfg)
     assert msg["success"], msg
     await hass.async_block_till_done()

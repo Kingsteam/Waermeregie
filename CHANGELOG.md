@@ -4,6 +4,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-28
+### Neu
+- **Das Haus ist der Speicher.** Ohne Pufferspeicher nehmen die Heizkörper und die Räume die Wärme auf. Die Wärmeregie rechnet deshalb vor jedem Start mit der ganzen Wärme im System:
+  - Wie viel Wärme steckt noch im Kessel? Nutzbar ist das Wasser über 40 °C.
+  - Wie viel fehlt allen Räumen unter Ziel zusammen?
+  - Reicht die Kesselwärme, gehen nur die Heizkörper der kühlen Räume auf und der Ofen bleibt aus. Reicht sie nicht, startet der Ofen sofort, ohne Wartezeit.
+  - Das gilt für das Haus im Mittel, für Räume mit Personen und für „Mir ist kalt“. Bisher wurde bei „Mir ist kalt“ ab 45 °C erst 15 Minuten probiert.
+  - Wird es trotz Rechnung in 15 Minuten nicht wärmer, startet der Ofen trotzdem.
+- **Ein bewohnter Raum zählt für sich.** Bisher entschied nur der Durchschnitt aller Räume. Warme Nebenräume konnten so ein zu kühles Wohnzimmer „wegrechnen“: Am 28.11. war es dort dreimal kühl, und der Ofen startete erst nach „Mir ist kalt“.
+  - Jetzt braucht jeder Raum Wärme, in dem gerade jemand ist oder vor kurzem war, wenn er mindestens 0,5 K unter Ziel ist. Für einen Raum mit Rückmeldung „zu kalt“ gilt das auch ohne Melder.
+  - Parameter *Raum mit Personen*, 0 = aus.
+- **Wärme lenken:** Während des Heizens bekommen Räume, die ihr Ziel schon haben, keinen Zuschlag am Heizkörper. So geht das Heizwasser in die kühlen Räume.
+- **Ein Heizblock endet erst**, wenn auch die bewohnten Räume ihr Ziel haben. „Haus deutlich zu warm“ wartet, solange einer davon zu kühl ist.
+- **Gelernt „Restwärme“:** wie viel das Kesselwasser abkühlt, bis die Räume zusammen 1 K wärmer sind. Startwert 6, abgeleitet aus dem Verlauf vom 28.11.
+
 ## [0.15.0] - 2026-11-25
 ### Geändert
 - **Oberfläche nach dem GUI-Konzept des Hauses:**
