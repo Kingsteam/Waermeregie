@@ -416,7 +416,7 @@ class WaermeregieManager:
             elif (opened := self._open_seen.pop(room["id"], None)) is not None:
                 self._closed[room["id"]] = (now, (now - opened).total_seconds() / 60)
             closed_at, open_minutes = self._closed.get(room["id"], (None, 0.0))
-            occupied = empty_since = None
+            occupied = empty_since = occupied_since = None
             presence = []
             for entity_id in room["presence"]:
                 seen.add(entity_id)
@@ -427,6 +427,8 @@ class WaermeregieManager:
                 occupied = any(v == STATE_ON for v, _ in presence)
                 if not occupied:
                     empty_since = max(t for _, t in presence)
+                else:
+                    occupied_since = min(t for v, t in presence if v == STATE_ON)
             hum = self._room_humidity(room, now, seen, open_since is not None)
             rooms[room["id"]] = engine.RoomObs(
                 temperature=temperature,
@@ -438,6 +440,7 @@ class WaermeregieManager:
                 last_open_minutes=open_minutes,
                 occupied=occupied,
                 empty_since=empty_since,
+                occupied_since=occupied_since,
                 humidity=hum["humidity"],
                 ventilating=hum["ventilating"],
                 alert_from=hum["alert_from"],

@@ -4,6 +4,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-11-29
+### Geändert
+- **Raumbedarf feiner**, nach dem ersten Morgen mit 0.16.0: Ein Melder, der im Studio nur 33 Sekunden anschlug, hat den Ofen gestartet. Studio und Bad lagen knapp unter Ziel, das Haus war im Mittel schon warm und am Ende 1,9 K über Ziel.
+  - Allein starten dürfen nur Haupträume (Wichtigkeit 2 oder 3), und nur wenn seit mindestens 5 Minuten jemand im Raum ist. Kurzes Durchgehen zählt nicht mehr, ein eben verlassener Raum auch nicht.
+  - Ein Raum mit Rückmeldung „zu kalt“ zählt weiterhin immer.
+  - Ein Block wartet nicht mehr auf den letzten Raum, wenn das Haus im Mittel schon 1 K über Ziel ist.
+
 ## [0.16.0] - 2026-11-28
 ### Neu
 - **Das Haus ist der Speicher.** Ohne Pufferspeicher nehmen die Heizkörper und die Räume die Wärme auf. Die Wärmeregie rechnet deshalb vor jedem Start mit der ganzen Wärme im System:

@@ -36,6 +36,15 @@ from .const import (
 )
 
 PRESENCE_SETBACK_K = 1.5  # leerer Raum: so viel kühler
+# Raumbedarf (0.16.1, 29.11.2026: Start nur für Studio und Bad heizte das Haus 1,9 K über
+# Ziel): allein starten dürfen nur Haupträume (Wichtigkeit ab ROOM_DEMAND_MIN_IMPORTANCE)
+# und Räume mit Rückmeldung "zu kalt"; ein Block wartet nicht mehr auf den letzten Raum,
+# wenn das Haus im Mittel schon ROOM_HOLD_MAX_OVER_K über Ziel ist
+ROOM_DEMAND_MIN_IMPORTANCE = 2
+ROOM_HOLD_MAX_OVER_K = 1.0
+# ... und nur, wenn jemand schon so lange im Raum ist: am 29.11. reichte ein Melder, der
+# 33 s anschlug (Durchgehen), damit das Studio 45 min als bewohnt galt
+ROOM_DEMAND_MIN_STAY_MIN = 5
 DUMP_MAX_OVER_K = 2.0  # Wärmeabfuhr dreht einen Raum, der so viel über Ziel ist, nicht weiter auf
 
 
@@ -52,6 +61,7 @@ class RoomObs:
     last_open_minutes: float = 0.0  # wie lange es davor offen war
     occupied: bool | None = None  # None = keine Melder
     empty_since: datetime | None = None
+    occupied_since: datetime | None = None  # seit wann jemand da ist (None = unbekannt)
     humidity: float | None = None  # höchste Luftfeuchte im Raum (%)
     ventilating: bool = False  # Fenster offen wegen hoher Feuchte: noch nicht melden
     alert_from: datetime | None = None  # Feuchte wieder unten: Meldung zählt ab hier
@@ -384,10 +394,9 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             temp_sum += room["importance"] * ro.temperature
             target_sum += room["importance"] * target
             temp_weight += room["importance"]
-            recently = (
-                ro.occupied is False
-                and ro.empty_since is not None
-                and now - ro.empty_since < timedelta(minutes=p["presence_empty_min"])
+            staying = bool(ro.occupied) and (
+                ro.occupied_since is None
+                or now - ro.occupied_since >= timedelta(minutes=ROOM_DEMAND_MIN_STAY_MIN)
             )
             # "zu kalt" für diesen Raum gemeldet: zählt wie ein Raum mit Personen
             felt = bool(room_boost and room_boost["delta"] > 0)
@@ -395,7 +404,8 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
                 house_need += max(0.0, deficit)
                 if deficit > 0:
                     below.append({"id": room["id"], "temp": ro.temperature})
-                if ro.occupied or recently or felt:
+                main_room = room["importance"] >= ROOM_DEMAND_MIN_IMPORTANCE
+                if (staying and main_room) or felt:
                     lived.append(
                         {
                             "id": room["id"],
@@ -431,7 +441,11 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
     cold_room = needy[0] if needy else None
     need_k = round(sum(r["deficit"] for r in needy), 2)
     # bewohnte Räume noch unter Ziel: ein Block endet noch nicht als "Ziel erreicht"
-    lived_below = bool(room_k) and any(r["deficit"] > 0 for r in lived)
+    lived_below = (
+        bool(room_k)
+        and any(r["deficit"] > 0 for r in lived)
+        and not (house_deficit is not None and house_deficit <= -ROOM_HOLD_MAX_OVER_K)
+    )
 
     # Kesselschutz: Wasser zu heiß, Wärme kann nicht weg
     water = obs.stove.water_c
