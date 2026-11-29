@@ -1076,12 +1076,27 @@ def test_cold_room_without_people_does_not_start_stove():
     assert r.status["stove"]["room_need"] is None
 
 
-def test_room_left_recently_still_counts():
+def test_brief_presence_does_not_count():
+    """29.11.2026: Melder im Studio 33 s an (Durchgehen) - kein Raumbedarf."""
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    o = obs(now, wz=20.4, sz=21.0, stove=_idle(30.0))
+    o.rooms["wohnzimmer"].occupied_since = now - timedelta(minutes=1)
+    r = run(cfg, engine.empty_state(), o)
+    assert r.status["stove"]["room_need"] is None
+    # wer bleibt, zählt
+    o = obs(now, wz=20.4, sz=21.0, stove=_idle(30.0))
+    o.rooms["wohnzimmer"].occupied_since = now - timedelta(minutes=6)
+    r = run(cfg, engine.empty_state(), o)
+    assert ("stove_start",) in r.actions
+
+
+def test_room_left_recently_no_longer_counts():
     cfg = sample_config(mode="active")
     now = at(16, "06:10")
     o = obs(now, wz=20.4, sz=21.0, empty_since=now - timedelta(minutes=10), stove=_idle(30.0))
     r = run(cfg, engine.empty_state(), o)
-    assert ("stove_start",) in r.actions
+    assert r.status["stove"]["room_need"] is None
 
 
 def test_room_demand_can_be_switched_off():
@@ -1238,3 +1253,32 @@ def test_house_too_cold_uses_boiler_heat_first_when_enough():
     # Kessel abgekühlt: jetzt der Ofen
     r = run(cfg, r.state, obs(now + timedelta(minutes=10), wz=20.1, sz=18.6, stove=_idle(45.0)))
     assert ("stove_start",) in r.actions
+
+
+# --- 0.16.1: nur Haupträume starten allein, Block wartet nicht ewig (29.11.2026) ----------
+
+
+def test_side_room_with_people_does_not_start_stove_alone():
+    cfg = sample_config(mode="active")
+    now = at(16, "06:10")
+    # Schlafzimmer (Wichtigkeit 1) besetzt und 1 K zu kalt, Wohnzimmer leer und warm
+    rooms = {
+        "wohnzimmer": RoomObs(temperature=22.5, occupied=False),
+        "schlafzimmer": RoomObs(temperature=18.0, occupied=True),
+    }
+    o = Observation(now=now, rooms=rooms, stove=_idle(30.0))
+    r = run(cfg, engine.empty_state(), o)
+    assert r.status["stove"]["room_need"] is None
+    assert ("stove_start",) not in r.actions
+
+
+def test_block_stops_when_house_well_over_target_even_if_room_still_below():
+    cfg = sample_config(mode="active")
+    start = at(16, "06:10")
+    r = run(cfg, engine.empty_state(), obs(start, wz=20.4, sz=21.0, stove=_idle(30.0)))
+    assert ("stove_start",) in r.actions
+    burning = StoveObs(available=True, on=True, burning=True, water_c=60.0)
+    # nach 91 min: Wohnzimmer noch 0,2 K zu kalt, Haus im Mittel aber über 1 K über Ziel
+    r = run(cfg, r.state, obs(start + timedelta(minutes=91), wz=20.8, sz=24.0, stove=burning))
+    assert r.status["house"]["deficit_k"] <= -1.0
+    assert ("stove_stop",) in r.actions
