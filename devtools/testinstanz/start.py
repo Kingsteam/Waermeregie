@@ -296,7 +296,8 @@ def main() -> None:
     themes = (cfg / "themes").is_dir() and any((cfg / "themes").glob("*.yaml"))
     yaml_text = CONFIG_YAML
     if themes:
-        yaml_text = yaml_text.replace("frontend:\n", "frontend:\n  themes: !include_dir_merge_named themes\n", 1)
+        einbindung = "frontend:\n  themes: !include_dir_merge_named themes\n"
+        yaml_text = yaml_text.replace("frontend:\n", einbindung, 1)
     (cfg / "configuration.yaml").write_text(yaml_text)
     for name, src in (
         ("waermeregie", REPO / "custom_components" / "waermeregie"),
