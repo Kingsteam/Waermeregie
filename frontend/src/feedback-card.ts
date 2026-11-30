@@ -150,20 +150,30 @@ export class WaermeregieFeedbackCard extends LitElement {
         gap: 10px;
         flex: 1;
       }
+      .btns {
+        gap: 12px;
+      }
+      /* Knopf-Kachel nach GUI-Konzept v2: Ebene 3, erhaben, Radius 12, Symbol links groß */
       .fb {
         flex: 1 1 0;
         min-width: 0;
-        min-height: 56px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        font-size: 15px;
+        min-height: 64px;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 8px 14px;
+        border: 0;
+        border-radius: 12px;
+        font-size: 18px;
+        font-weight: 700;
         white-space: nowrap;
+        color: var(--hw18-text, var(--primary-text-color));
+        background: var(--hw18-l3, var(--card-background-color));
+        box-shadow: var(--hw18-raised, var(--ha-card-box-shadow, none));
       }
       .fb ha-icon {
-        --mdc-icon-size: 26px;
+        --mdc-icon-size: 32px;
+        flex: none;
       }
       .fb.cold ha-icon {
         color: var(--wr-cold);
@@ -174,9 +184,13 @@ export class WaermeregieFeedbackCard extends LitElement {
       .fb.warm ha-icon {
         color: var(--wr-heat);
       }
+      .fb:hover:not([disabled]) {
+        background: var(--hw18-l3, var(--card-background-color));
+      }
+      .fb:active:not([disabled]),
       .fb.on {
-        border-color: var(--wr-accent);
-        background: color-mix(in srgb, var(--wr-accent) 15%, transparent);
+        background: color-mix(in srgb, var(--hw18-l3, var(--card-background-color)) 42%, var(--hw18-l1, var(--secondary-background-color)));
+        box-shadow: var(--hw18-pressed, none);
       }
       .toast {
         margin-top: 0;
