@@ -71,4 +71,5 @@ cd frontend && npm ci && npm run typecheck && npm test && npm run build
   - Im Block: `reached` nur ohne bewohnten Raum unter Ziel (`lived_below`); `too_warm` nicht, solange `cold_room`. Räume ≤ −`stop_above_k` bekommen keinen `radiator_boost_k` (Wärme lenken).
   - Status `stove.room_need`.
   - 0.16.1: `needy` nur Räume mit Wichtigkeit ≥ `ROOM_DEMAND_MIN_IMPORTANCE` (2) und `occupied` seit ≥ `ROOM_DEMAND_MIN_STAY_MIN` (5, `RoomObs.occupied_since` vom Manager), „eben leer“ zählt nicht mehr; `room_boost` > 0 zählt immer. `lived_below` hält den Block nicht, wenn Haus ≤ −`ROOM_HOLD_MAX_OVER_K` (1,0).
+  - 0.17.0: Oberfläche im Ebenen-Stil: Token-Schicht `--wr-*` in `styles.ts` (`--hw18-*` zuerst, Rückfall HA-Variablen, kein Hex), Reiterleiste unten (`panel.ts`), Kachel-Knöpfe, Raumkacheln, Pills, Unterreiter (`subtabs.ts`). Keine Regeländerung.
 · 0.9.1 Lernen verwirft Messungen mit Wasser über `learning.WATER_VALID_MAX_C` (Fühler am Anschlag). Offen (aufgehoben, später): Wiederzünden ganz verhindern (bräuchte Versuche am echten Ofen, welcher Befehl in `cooling` hält).
