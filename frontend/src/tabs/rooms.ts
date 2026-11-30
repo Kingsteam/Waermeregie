@@ -1,3 +1,4 @@
+import { renderHead } from "../subtabs";
 import { html, css, nothing } from "lit";
 import "../components/entity-picker";
 import { baseStyles } from "../styles";
@@ -74,7 +75,7 @@ export class WrRoomsEditor extends EditorBase {
     return html`
       <div class="layout">
         <div class="card list">
-          <h3>${t("rooms.title")}</h3>
+          ${renderHead("mdi:floor-plan", t("rooms.title"), "ok")}
           ${this.config.rooms.length
             ? html`<div class="items" role="tablist" aria-label=${t("rooms.select")}>
                 ${this.config.rooms.map(

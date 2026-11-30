@@ -211,8 +211,13 @@ export class WrHistory extends LitElement {
       --s7: #9085e9;
       --s8: #e66767;
     }
+    /* Diagramm = Mulde (GUI-Konzept v2) */
     figure {
       margin: 0 0 14px;
+      padding: 10px 12px 8px;
+      background: var(--wr-well-bg);
+      border-radius: var(--wr-radius-el);
+      box-shadow: var(--wr-well);
     }
     h4 {
       margin: 0 0 6px;

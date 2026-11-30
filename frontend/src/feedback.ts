@@ -224,7 +224,7 @@ export class WrFeedback extends LitElement {
         flex: 3 1 270px;
       }
       .fb {
-        flex: 1 1 0;
+        flex: 1 1 170px;
         min-width: 0;
         white-space: nowrap;
       }

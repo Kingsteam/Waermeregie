@@ -70,6 +70,40 @@ export const baseStyles = css`
     background: color-mix(in srgb, var(--wr-heat) 16%, var(--wr-l1));
     box-shadow: var(--wr-raised-s);
   }
+  h3.hd {
+    --g: var(--wr-heat);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px 6px 8px;
+    background: color-mix(in srgb, var(--g) 16%, var(--wr-l1));
+  }
+  h3.hd.cold {
+    --g: var(--wr-cold);
+  }
+  h3.hd.ok {
+    --g: var(--wr-ok);
+  }
+  h3.hd.accent {
+    --g: var(--wr-accent);
+  }
+  h3.hd.info {
+    --g: var(--wr-info);
+  }
+  h3.hd .sym {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 50%;
+    color: var(--g);
+    background: var(--wr-l3);
+    box-shadow: var(--wr-raised-s);
+  }
+  h3.hd .sym ha-icon {
+    --mdc-icon-size: 24px;
+  }
   h4 {
     font-size: 14px;
   }
@@ -197,6 +231,37 @@ export const baseStyles = css`
   }
   button.kachel.on small {
     color: var(--wr-text);
+  }
+  /* Unterreiter: Textreiter, 16 px/600, gewählt mit 4-px-Strich in Akzent */
+  .subtabs {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 14px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--wr-border);
+  }
+  .subtabs button.subtab {
+    flex: none;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    margin-bottom: -1px;
+    padding: 0 18px;
+    min-height: 52px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--wr-text2);
+  }
+  .subtabs button.subtab[aria-selected="true"] {
+    color: var(--wr-text);
+    font-weight: 700;
+    border-bottom-color: var(--wr-accent);
+  }
+  .subtabs button.subtab:active:not([disabled]) {
+    background: var(--wr-hover);
+    box-shadow: none;
   }
   /* Symbol- und Textknöpfe liegen flach auf der Fläche */
   button.icon,

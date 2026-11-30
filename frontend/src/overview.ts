@@ -1,4 +1,5 @@
 // Bausteine der neuen Übersicht (Panel und Karte): Haus-Kopf, Pellets, Ofen-Details, Räume kompakt.
+import { renderHead } from "./subtabs";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { heroState, houseTemps, pelletFill } from "./charts";
 import { renderHouseArt, renderPelletTank } from "./graphics";
@@ -91,7 +92,7 @@ export function renderPellets(ctx: ViewCtx, onRefill: (() => void) | null, opts:
     </div>`;
   }
   return html`<div class="card pellets ${low ? "low" : ""}">
-    <h3>${t("pellets.title")}</h3>
+    ${renderHead("mdi:grain", t("pellets.title"), "accent")}
     <div class="prow">
       ${renderPelletTank(fill, { low, size: 84 })}
       <div class="ptext">
@@ -134,13 +135,12 @@ export function emptyText(emptyAt: string, nowIso: string | null | undefined, la
 export function renderStoveCard(ctx: ViewCtx): TemplateResult {
   const { t, status, lang } = ctx;
   const st = status?.stove;
-  if (!st) return html`<div class="card"><h3>${t("stove.title")}</h3><div class="muted">${t("stove.no_status")}</div></div>`;
+  if (!st) return html`<div class="card">${renderHead("mdi:fireplace-off", t("stove.title"))}<div class="muted">${t("stove.no_status")}</div></div>`;
   const dayType = status?.day_type ? ctx.config?.day_types.find((d) => d.id === status.day_type?.id) : undefined;
   const loc = lang.startsWith("de") ? "de-DE" : "en-US";
   return html`<div class="card stove ${st.burning ? "burning" : ""} ${st.available === false ? "unreachable" : ""}">
     <div class="row">
-      <ha-icon class="flame" icon=${st.burning ? "mdi:fire" : "mdi:fireplace-off"}></ha-icon>
-      <h3 style="margin:0">${t("stove.title")}</h3>
+      <h3 class="hd heat"><span class="sym"><ha-icon class="flame" icon=${st.burning ? "mdi:fire" : "mdi:fireplace-off"}></ha-icon></span><span class="ht">${t("stove.title")}</span></h3>
       <span class="spacer"></span>
       ${!st.available ? html`<span class="badge unreachable">${t("stove.unavailable")}</span>` : nothing}
       ${st.error ? html`<span class="badge err">${t("stove.error_short")}</span>` : nothing}

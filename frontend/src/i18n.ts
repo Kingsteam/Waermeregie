@@ -363,6 +363,7 @@ export const de = {
   "msg.quiet_invalid": "Beginn und Ende angeben (HH:MM) und nicht gleich.",
   "msg.quiet_hold": "Danach gesammelt in einer Nachricht schicken (sonst verwerfen)",
   "house.parameters": "Regelwerte",
+  "sub.house": "Haus und Geräte",
   "house.parameters_hint": "Die Voreinstellungen passen für die meisten Häuser. Nur ändern, wenn nötig.",
   "house.out_of_range": "Erlaubt: {min} bis {max}",
 
@@ -985,6 +986,7 @@ export const en: Partial<Record<I18nKey, string>> = {
   "msg.quiet_invalid": "Enter start and end (HH:MM), not the same.",
   "msg.quiet_hold": "Send them afterwards in one message (otherwise drop)",
   "house.parameters": "Control values",
+  "sub.house": "House and devices",
   "house.parameters_hint": "The defaults suit most houses. Only change them if needed.",
   "house.out_of_range": "Allowed: {min} to {max}",
 

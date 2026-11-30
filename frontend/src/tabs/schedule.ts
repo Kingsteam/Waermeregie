@@ -1,3 +1,4 @@
+import { renderSubtabs } from "../subtabs";
 import { html, css, nothing } from "lit";
 import type { I18nKey } from "../i18n";
 import { baseStyles } from "../styles";
@@ -11,7 +12,10 @@ export class WrScheduleEditor extends EditorBase {
     ...EditorBase.properties,
     _newName: { state: true },
     _confirmDelete: { state: true },
+    _sub: { state: true },
   };
+
+  declare _sub: "week" | "days";
 
   declare _newName: string;
   declare _confirmDelete: string | null;
@@ -20,6 +24,7 @@ export class WrScheduleEditor extends EditorBase {
     super();
     this._newName = "";
     this._confirmDelete = null;
+    this._sub = "week";
   }
 
   private _updateDay(id: string, mutate: (d: DayType) => void) {
@@ -54,10 +59,23 @@ export class WrScheduleEditor extends EditorBase {
 
   protected override render() {
     const t = this.t;
+    const sub = renderSubtabs(
+      [
+        { id: "week", label: t("schedule.week") },
+        { id: "days", label: t("schedule.day_types") },
+      ],
+      this._sub,
+      (id) => (this._sub = id as "week" | "days"),
+    );
+    if (this._sub === "week") return html`${sub}${this._renderWeek()}`;
+    return html`${sub}${this._renderDays()}`;
+  }
+
+  private _renderWeek() {
+    const t = this.t;
     const ro = this.readonly;
     return html`
       <div class="card">
-        <h3>${t("schedule.week")}</h3>
         <div class="hint">${t("schedule.week_hint")}</div>
         <div class="week">
           ${WEEK_KEYS.map((k) => {
@@ -80,8 +98,13 @@ export class WrScheduleEditor extends EditorBase {
           })}
         </div>
       </div>
+    `;
+  }
 
-      <h3 style="margin-top:16px">${t("schedule.day_types")}</h3>
+  private _renderDays() {
+    const t = this.t;
+    const ro = this.readonly;
+    return html`
       <div class="hint">${t("schedule.day_types_hint")}</div>
       ${!this.config.scenes.length ? html`<div class="banner info">${t("schedule.no_scenes")}</div>` : nothing}
       <div class="days">${this.config.day_types.map((d) => this._renderDay(d))}</div>

@@ -1,4 +1,5 @@
 // <waermeregie-panel>: Home-Assistant-Custom-Panel (Properties hass, narrow, route, panel).
+import { renderHead } from "./subtabs";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { loadConfig, loadHistory, pelletsRefill, saveConfig, setMode, subscribeStatus } from "./api";
 import { defineControls } from "./controls";
@@ -494,7 +495,7 @@ export class WaermeregiePanel extends LitElement {
         </div>
         ${this._history?.length
           ? html`<div class="card">
-              <h3 style="margin:0 0 10px">${t("history.title")}</h3>
+              ${renderHead("mdi:chart-line", t("history.title"), "cold", "margin:0 0 10px")}
               <wr-history
                 .points=${this._history}
                 .rooms=${(this._status?.rooms ?? []).map((r) => ({ id: r.id, name: r.name }))}
@@ -507,7 +508,7 @@ export class WaermeregiePanel extends LitElement {
           ${renderPellets(ctx, () => void this._refill())}
           ${renderStoveCard(ctx)}
         </div>
-        <h3 style="margin:4px 0 -6px">${t("rooms.title")}</h3>
+        ${renderHead("mdi:floor-plan", t("rooms.title"), "ok", "margin:4px 0 -6px")}
         ${renderRoomTiles(ctx)}
         ${this._renderLog()}
       </div>
@@ -522,7 +523,7 @@ export class WaermeregiePanel extends LitElement {
       if (m !== mode) this._modeConfirm = m;
     };
     return html`<div class="card mode" style="margin-bottom:16px">
-      <h3>${t("mode.label")}</h3>
+      ${renderHead("mdi:toggle-switch-outline", t("mode.label"), "accent")}
       <div class="hint">${t("house.mode_hint")}</div>
       <div class="seg" role="radiogroup" aria-label=${t("mode.label")}>
         ${(["shadow", "active"] as Mode[]).map(
@@ -555,10 +556,10 @@ export class WaermeregiePanel extends LitElement {
   private _renderLog() {
     const t = this._t;
     const all = sortLogNewestFirst(this._status?.log);
-    if (!all.length) return html`<div class="card"><h3>${t("log.title")}</h3><div class="muted">${t("log.empty")}</div></div>`;
+    if (!all.length) return html`<div class="card">${renderHead("mdi:text-box-outline", t("log.title"), "info")}<div class="muted">${t("log.empty")}</div></div>`;
     const entries = this._logAll ? all : all.slice(0, LOG_SHORT);
     return html`<div class="card">
-      <h3>${t("log.title")}</h3>
+      ${renderHead("mdi:text-box-outline", t("log.title"), "info")}
       <ol class="log">
         ${entries.map(
           (e) => html`<li class=${e.shadow ? "shadow" : ""}>

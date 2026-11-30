@@ -146,13 +146,17 @@ export const chartStyles = css`
   .trend {
     margin: 0;
   }
+  /* Diagramm = Mulde (GUI-Konzept v2) */
   .trend .plot {
     position: relative;
     --pl: 0px;
+    padding: 10px 12px 10px calc(var(--pl) + 12px);
+    background: var(--wr-well-bg);
+    border-radius: var(--wr-radius-el);
+    box-shadow: var(--wr-well);
   }
   .trend .plot.axis {
     --pl: 30px;
-    padding-left: var(--pl);
   }
   .trend svg {
     display: block;

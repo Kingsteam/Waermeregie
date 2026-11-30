@@ -147,12 +147,13 @@ export class WaermeregieFeedbackCard extends LitElement {
       }
       .btns {
         display: flex;
-        gap: 10px;
+        flex-wrap: wrap;
+        gap: 12px;
         flex: 1;
       }
       /* Knopf-Kachel: Maße und Zustände kommen aus baseStyles (button.kachel) */
       .fb {
-        flex: 1 1 0;
+        flex: 1 1 170px;
         min-width: 0;
         white-space: nowrap;
       }

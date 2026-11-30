@@ -1,3 +1,4 @@
+import { renderSubtabs } from "../subtabs";
 import { html, css, nothing } from "lit";
 import "../components/entity-picker";
 import { notifyServices } from "../entities";
@@ -140,9 +141,16 @@ export function invalidParameters(config: Config, defaults: Defaults | null | un
 }
 
 export class WrHouseEditor extends EditorBase {
-  static override properties = { ...EditorBase.properties, status: { attribute: false }, _learnBusy: { state: true } };
+  static override properties = { ...EditorBase.properties, status: { attribute: false }, _learnBusy: { state: true }, _sub: { state: true } };
   declare status: Status | null;
   declare _learnBusy: boolean;
+  declare _sub: "house" | "params";
+
+  constructor() {
+    super();
+    this._sub = "house";
+    this._learnBusy = false;
+  }
 
   private _set(mutate: (c: Config) => void) {
     this.change(mutate);
@@ -176,7 +184,17 @@ export class WrHouseEditor extends EditorBase {
   protected override render() {
     const t = this.t;
     const c = this.config;
+    const sub = renderSubtabs(
+      [
+        { id: "house", label: t("sub.house") },
+        { id: "params", label: t("house.parameters") },
+      ],
+      this._sub,
+      (id) => (this._sub = id as "house" | "params"),
+    );
+    if (this._sub === "params") return html`${sub}${this._renderParameters()}`;
     return html`
+      ${sub}
       <div class="sections">
         <details class="sect">
           <summary><ha-icon icon="mdi:fireplace"></ha-icon><span><b>${t("house.stove")}</b><small>${t("house.sect_stove_hint")}</small></span></summary>
@@ -299,7 +317,6 @@ export class WrHouseEditor extends EditorBase {
         </details>
         ${this._renderMessages()}
       </div>
-      ${this._renderParameters()}
     `;
   }
 
@@ -441,8 +458,7 @@ export class WrHouseEditor extends EditorBase {
     const extra = Object.keys(params).filter((k) => !KNOWN.has(k));
     const groups = [...PARAM_GROUPS];
     if (extra.length) groups.push({ group: "pgroup.other", params: extra.map((key) => ({ key, unit: guessUnit(key), step: 0.1 })) });
-    return html`<h3 style="margin:20px 0 4px">${t("house.parameters")}</h3>
-      <div class="hint" style="margin-bottom:8px">${t("house.parameters_hint")}</div>
+    return html`<div class="hint" style="margin-bottom:8px">${t("house.parameters_hint")}</div>
       <div class="sections">
         ${groups.map((g) => {
           const present = g.params.filter((p) => p.key in params || this.defaults?.parameters?.[p.key] !== undefined);
