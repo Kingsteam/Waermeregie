@@ -88,7 +88,7 @@ export class WrHistory extends LitElement {
 
   private _chart(m: MultiModel, height: number, label: string, classes: Record<string, string>): TemplateResult {
     const i = this._hover !== null && this._hover < m.xs.length ? this._hover : null;
-    const pos = (x: number) => `calc(var(--pl) + (100% - var(--pl)) * ${x / WIDTH})`;
+    const pos = (x: number) => `calc(var(--pl) + (100% - var(--pl) - var(--pr, 0px)) * ${x / WIDTH})`;
     return html`<div
       class="plot"
       @pointermove=${(e: PointerEvent) => this._move(e, m)}
@@ -211,25 +211,32 @@ export class WrHistory extends LitElement {
       --s7: #9085e9;
       --s8: #e66767;
     }
+    /* Diagramm = Mulde (GUI-Konzept v2) */
     figure {
       margin: 0 0 14px;
+      padding: 10px 12px 8px;
+      background: var(--wr-well-bg);
+      border-radius: var(--wr-radius-el);
+      box-shadow: var(--wr-well);
     }
     h4 {
       margin: 0 0 6px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 500;
       color: var(--wr-text2);
     }
     .muted,
     .note {
       color: var(--wr-text2);
-      font-size: 13px;
+      font-size: 14px;
       margin: 4px 0;
     }
     .plot {
       position: relative;
-      --pl: 34px;
+      --pl: 38px;
+      --pr: 6px;
       padding-left: var(--pl);
+      padding-right: var(--pr);
       touch-action: pan-y;
     }
     svg {
@@ -299,18 +306,29 @@ export class WrHistory extends LitElement {
     .ylabels span,
     .xlabels span {
       position: absolute;
-      font-size: 11px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
       color: var(--wr-text2);
       line-height: 1;
       pointer-events: none;
     }
     .ylabels span {
       left: 0;
+      width: calc(var(--pl) - 8px);
+      text-align: right;
       transform: translateY(-50%);
     }
     .xlabels span {
       bottom: 3px;
       transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    /* erster Wert beginnt an der Kante, letzter endet dort: nichts ragt über den Rand */
+    .xlabels span:first-child {
+      transform: none;
+    }
+    .xlabels span:last-child {
+      transform: translateX(-100%);
     }
     .area {
       position: relative;
@@ -323,10 +341,11 @@ export class WrHistory extends LitElement {
     }
     .chip {
       font: inherit;
-      font-size: 12px;
+      font-size: 14px;
       color: var(--wr-text);
-      background: none;
-      border: 2px solid var(--wr-border);
+      background: var(--wr-l3);
+      box-shadow: var(--wr-raised-s);
+      border: 1px solid var(--wr-border);
       border-radius: 999px;
       padding: 5px 10px;
       min-height: 30px;
@@ -347,7 +366,7 @@ export class WrHistory extends LitElement {
       display: flex;
       flex-wrap: wrap;
       gap: 4px 14px;
-      font-size: 12px;
+      font-size: 14px;
       color: var(--wr-text2);
       margin-top: 6px;
     }
@@ -376,11 +395,11 @@ export class WrHistory extends LitElement {
       z-index: 2;
       min-width: 150px;
       padding: 8px 10px;
-      border-radius: 8px;
-      border: 2px solid var(--wr-border);
-      background: var(--wr-card);
+      border-radius: var(--wr-radius-el);
+      border: 1px solid var(--wr-border);
+      background: var(--wr-l3);
       color: var(--wr-text);
-      font-size: 12px;
+      font-size: 14px;
       box-shadow: 0 2px 8px color-mix(in srgb, var(--wr-text) 18%, transparent);
       pointer-events: none;
     }

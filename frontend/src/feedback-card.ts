@@ -111,8 +111,8 @@ export class WaermeregieFeedbackCard extends LitElement {
         <div class="btns">
           ${KINDS.map(
             ({ kind, icon }) =>
-              html`<button class="fb ${kind} ${this._done === kind ? "on" : ""}" ?disabled=${this._busy} @click=${() => void this._give(kind)}>
-                <ha-icon icon=${icon}></ha-icon><span>${t(`feedback.${kind}` as const)}</span>
+              html`<button class="kachel fb ${kind} ${this._done === kind ? "on" : ""}" ?disabled=${this._busy} @click=${() => void this._give(kind)}>
+                <span class="sym"><ha-icon icon=${icon}></ha-icon></span><span>${t(`feedback.${kind}` as const)}</span>
               </button>`,
           )}
         </div>
@@ -147,36 +147,24 @@ export class WaermeregieFeedbackCard extends LitElement {
       }
       .btns {
         display: flex;
-        gap: 10px;
+        flex-wrap: wrap;
+        gap: 12px;
         flex: 1;
       }
+      /* Knopf-Kachel: Maße und Zustände kommen aus baseStyles (button.kachel) */
       .fb {
-        flex: 1 1 0;
+        flex: 1 1 170px;
         min-width: 0;
-        min-height: 56px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        font-size: 15px;
         white-space: nowrap;
       }
-      .fb ha-icon {
-        --mdc-icon-size: 26px;
+      .fb.cold {
+        --c: var(--wr-cold);
       }
-      .fb.cold ha-icon {
-        color: var(--wr-cold);
+      .fb.ok {
+        --c: var(--wr-ok);
       }
-      .fb.ok ha-icon {
-        color: var(--wr-ok);
-      }
-      .fb.warm ha-icon {
-        color: var(--wr-heat);
-      }
-      .fb.on {
-        border-color: var(--wr-accent);
-        background: color-mix(in srgb, var(--wr-accent) 15%, transparent);
+      .fb.warm {
+        --c: var(--wr-heat);
       }
       .toast {
         margin-top: 0;

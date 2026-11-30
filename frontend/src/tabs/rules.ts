@@ -1,5 +1,6 @@
 // Reiter „Regeln“: Regeln des Besitzers aus Vorlagen (Satz in Klartext mit Eingabefeldern),
 // die Zeile „Warum gerade so?“ und die Schutzregeln mit Schloss (docs/REGELN.md).
+import { renderHead } from "../subtabs";
 import { html, css, nothing, type TemplateResult } from "lit";
 import { askAi, previewAi } from "../api";
 import type { I18nKey } from "../i18n";
@@ -424,8 +425,7 @@ export class WrRulesEditor extends EditorBase {
     const trial = !!rule.trial_until;
     return html`<div class="card rule ${rule.enabled ? "" : "off"}">
       <div class="head">
-        <ha-icon icon=${ICONS[rule.template]}></ha-icon>
-        <h3>${rule.template === "custom" ? rule.name || t("rule.name.custom") : t(`rule.name.${rule.template}` as I18nKey)}</h3>
+        ${renderHead(ICONS[rule.template], rule.template === "custom" ? rule.name || t("rule.name.custom") : t(`rule.name.${rule.template}` as I18nKey), "heat", "margin:0")}
         <span class="spacer"></span>
         <label class="chk sw"
           ><input
@@ -536,7 +536,7 @@ export class WrRulesEditor extends EditorBase {
     const ai = this.status?.feedback?.ai;
     if (!ai || this.readonly) return nothing;
     const count = (this.status?.feedback?.suggestions ?? []).filter((s) => s.type.startsWith("ai_")).length;
-    return html`<h3>${t("ai.title")}</h3>
+    return html`${renderHead("mdi:robot-outline", t("ai.title"), "info")}
       <div class="hint">${t("ai.hint")}</div>
       <div class="card ai">
         ${ai.available
@@ -573,7 +573,7 @@ export class WrRulesEditor extends EditorBase {
       ${why.length
         ? html`<div class="why"><b>${t("rules.why")}</b> ${why.join(" · ")}</div>`
         : nothing}
-      <h3>${t("rules.yours")}</h3>
+      ${renderHead("mdi:playlist-edit", t("rules.yours"), "accent")}
       ${rules.length ? rules.map((r) => this._renderRule(r)) : html`<div class="muted">${t("rules.none")}</div>`}
       ${free.length && !this.readonly
         ? html`<div class="row">
@@ -589,7 +589,7 @@ export class WrRulesEditor extends EditorBase {
           </div>`
         : nothing}
       ${this._renderAi()}
-      <h3>${t("rules.protected")}</h3>
+      ${renderHead("mdi:shield-lock-outline", t("rules.protected"), "ok")}
       <div class="hint">${t("rules.protected_hint")}</div>
       <div class="card locked">${prot.map((p) => this._renderProtected(p))}</div>
     `;
@@ -622,7 +622,7 @@ export class WrRulesEditor extends EditorBase {
         max-height: 320px;
         overflow: auto;
         padding: 10px;
-        font-size: 12px;
+        font-size: 14px;
         border: 2px solid var(--wr-border);
         border-radius: var(--wr-radius);
         white-space: pre-wrap;
@@ -670,7 +670,7 @@ export class WrRulesEditor extends EditorBase {
         margin-left: 6px;
         padding: 1px 8px;
         min-height: 0;
-        font-size: 12px;
+        font-size: 14px;
         border-style: dashed;
         color: var(--wr-text2);
       }
@@ -681,7 +681,7 @@ export class WrRulesEditor extends EditorBase {
         color: var(--wr-text);
       }
       .lb {
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
         margin-left: 4px;
         white-space: normal;
@@ -750,7 +750,7 @@ export class WrRulesEditor extends EditorBase {
       }
       .warn {
         color: var(--wr-warn);
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.4;
         margin-top: 4px;
       }
@@ -759,7 +759,7 @@ export class WrRulesEditor extends EditorBase {
         flex-wrap: wrap;
         gap: 4px 8px;
         align-items: center;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
       }
       .pill {

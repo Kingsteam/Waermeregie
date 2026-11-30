@@ -1,3 +1,4 @@
+import { renderHead } from "../subtabs";
 import { html, css, nothing } from "lit";
 import "../components/entity-picker";
 import { baseStyles } from "../styles";
@@ -74,7 +75,7 @@ export class WrRoomsEditor extends EditorBase {
     return html`
       <div class="layout">
         <div class="card list">
-          <h3>${t("rooms.title")}</h3>
+          ${renderHead("mdi:floor-plan", t("rooms.title"), "ok")}
           ${this.config.rooms.length
             ? html`<div class="items" role="tablist" aria-label=${t("rooms.select")}>
                 ${this.config.rooms.map(
@@ -381,7 +382,7 @@ export class WrRoomsEditor extends EditorBase {
       .item {
         justify-content: flex-start;
         border-color: transparent;
-        border-radius: 8px;
+        border-radius: var(--wr-radius-el);
         text-align: left;
       }
       .item.sel {
@@ -406,7 +407,7 @@ export class WrRoomsEditor extends EditorBase {
         margin: 0;
       }
       .rid {
-        font-size: 12px;
+        font-size: 14px;
         padding-bottom: 10px;
       }
       .sect {
@@ -415,7 +416,7 @@ export class WrRoomsEditor extends EditorBase {
       button.small {
         min-height: var(--wr-touch, 44px);
         padding: 2px 10px;
-        font-size: 13px;
+        font-size: 14px;
       }
       .warnicon {
         color: var(--wr-warn);
@@ -429,8 +430,8 @@ export class WrRoomsEditor extends EditorBase {
         margin-top: 8px;
       }
       .group {
-        border: 2px solid var(--wr-border);
-        border-radius: 8px;
+        border: 1px solid var(--wr-border);
+        border-radius: var(--wr-radius-el);
         overflow: hidden;
       }
       .ghead {
@@ -438,7 +439,7 @@ export class WrRoomsEditor extends EditorBase {
         align-items: center;
         gap: 8px;
         padding: 2px 4px 2px 10px;
-        background: var(--wr-input-bg);
+        background: var(--wr-well-bg);
       }
       .ghead ha-icon {
         --mdc-icon-size: 18px;
@@ -488,13 +489,13 @@ export class WrRoomsEditor extends EditorBase {
         line-height: 1.25;
       }
       .did {
-        font-size: 11px;
+        font-size: 14px;
         color: var(--wr-text2);
       }
       .dval {
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
-        font-size: 13px;
+        font-size: 14px;
       }
       .dev.unavail:not(.paused) .dval {
         color: var(--wr-text2);

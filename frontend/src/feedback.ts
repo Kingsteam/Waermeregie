@@ -173,22 +173,36 @@ export class WrFeedback extends LitElement {
     return html`
       ${suggestions.map((s) => this._renderSuggestion(s))}
       <div class="bar">
-        <label class="scope">
+        <div class="scope">
           <span>${t("feedback.title")}</span>
-          <select .value=${this._scope} @change=${(e: Event) => (this._scope = (e.target as HTMLSelectElement).value)}>
-            <option value="">${t("feedback.house")}</option>
-            ${rooms.map((r) => html`<option value=${r.id} ?selected=${this._scope === r.id}>${r.name}</option>`)}
-          </select>
-        </label>
+          ${rooms.length > 8
+            ? html`<select .value=${this._scope} @change=${(e: Event) => (this._scope = (e.target as HTMLSelectElement).value)}>
+                <option value="">${t("feedback.house")}</option>
+                ${rooms.map((r) => html`<option value=${r.id} ?selected=${this._scope === r.id}>${r.name}</option>`)}
+              </select>`
+            : html`<div class="pills" role="radiogroup" aria-label=${t("feedback.title")}>
+                ${[{ id: "", name: t("feedback.house") }, ...rooms].map(
+                  (r) =>
+                    html`<button
+                      class="chip pill ${this._scope === r.id ? "selected auto" : ""}"
+                      role="radio"
+                      aria-checked=${this._scope === r.id ? "true" : "false"}
+                      @click=${() => (this._scope = r.id)}
+                    >
+                      ${r.name}
+                    </button>`,
+                )}
+              </div>`}
+        </div>
         <div class="btns">
-          <button class="fb cold" ?disabled=${this._busy} @click=${() => this._give("cold")}>
-            <ha-icon icon="mdi:snowflake"></ha-icon><span>${t("feedback.cold")}</span>
+          <button class="kachel fb cold" ?disabled=${this._busy} @click=${() => this._give("cold")}>
+            <span class="sym"><ha-icon icon="mdi:snowflake"></ha-icon></span><span>${t("feedback.cold")}</span>
           </button>
-          <button class="fb ok" ?disabled=${this._busy} @click=${() => this._give("ok")}>
-            <ha-icon icon="mdi:check"></ha-icon><span>${t("feedback.ok")}</span>
+          <button class="kachel fb ok" ?disabled=${this._busy} @click=${() => this._give("ok")}>
+            <span class="sym"><ha-icon icon="mdi:check"></ha-icon></span><span>${t("feedback.ok")}</span>
           </button>
-          <button class="fb warm" ?disabled=${this._busy} @click=${() => this._give("warm")}>
-            <ha-icon icon="mdi:white-balance-sunny"></ha-icon><span>${t("feedback.warm")}</span>
+          <button class="kachel fb warm" ?disabled=${this._busy} @click=${() => this._give("warm")}>
+            <span class="sym"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></span><span>${t("feedback.warm")}</span>
           </button>
         </div>
       </div>
@@ -212,10 +226,26 @@ export class WrFeedback extends LitElement {
       .scope {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        font-size: 13px;
+        gap: 6px;
+        font-size: 14px;
         color: var(--wr-text2);
-        flex: 1 1 150px;
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      /* Räume als Pills (rund, 40 px), waagrecht scrollbar; „Ganzes Haus“ zuerst */
+      .pills {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 4px 2px 8px;
+        scrollbar-width: thin;
+      }
+      .pill {
+        flex: none;
+        min-height: 40px;
+        padding: 0 20px;
+        font-size: 16px;
+        font-weight: 600;
       }
       .btns {
         display: flex;
@@ -224,32 +254,22 @@ export class WrFeedback extends LitElement {
         flex: 3 1 270px;
       }
       .fb {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        min-height: var(--wr-touch, 44px);
-        flex: 1 1 0;
+        flex: 1 1 170px;
         min-width: 0;
-        padding-left: 6px;
-        padding-right: 6px;
-        justify-content: center;
         white-space: nowrap;
       }
-      .fb ha-icon {
-        --mdc-icon-size: 18px;
+      .fb.cold {
+        --c: var(--wr-cold);
       }
-      .fb.cold ha-icon {
-        color: var(--wr-cold);
+      .fb.ok {
+        --c: var(--wr-ok);
       }
-      .fb.ok ha-icon {
-        color: var(--wr-ok);
-      }
-      .fb.warm ha-icon {
-        color: var(--wr-heat);
+      .fb.warm {
+        --c: var(--wr-heat);
       }
       .hint {
         margin-top: 8px;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
       }
       .hint.err {
@@ -273,7 +293,7 @@ export class WrFeedback extends LitElement {
         min-width: 0;
       }
       .slabel {
-        font-size: 12px;
+        font-size: 14px;
         color: var(--wr-text2);
         margin-bottom: 2px;
       }
@@ -288,7 +308,7 @@ export class WrFeedback extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 4px;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
       }
       .row input {

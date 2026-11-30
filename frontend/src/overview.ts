@@ -1,4 +1,5 @@
 // Bausteine der neuen Übersicht (Panel und Karte): Haus-Kopf, Pellets, Ofen-Details, Räume kompakt.
+import { renderHead } from "./subtabs";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { heroState, houseTemps, pelletFill } from "./charts";
 import { renderHouseArt, renderPelletTank } from "./graphics";
@@ -91,7 +92,7 @@ export function renderPellets(ctx: ViewCtx, onRefill: (() => void) | null, opts:
     </div>`;
   }
   return html`<div class="card pellets ${low ? "low" : ""}">
-    <h3>${t("pellets.title")}</h3>
+    ${renderHead("mdi:grain", t("pellets.title"), "accent")}
     <div class="prow">
       ${renderPelletTank(fill, { low, size: 84 })}
       <div class="ptext">
@@ -134,13 +135,12 @@ export function emptyText(emptyAt: string, nowIso: string | null | undefined, la
 export function renderStoveCard(ctx: ViewCtx): TemplateResult {
   const { t, status, lang } = ctx;
   const st = status?.stove;
-  if (!st) return html`<div class="card"><h3>${t("stove.title")}</h3><div class="muted">${t("stove.no_status")}</div></div>`;
+  if (!st) return html`<div class="card">${renderHead("mdi:fireplace-off", t("stove.title"))}<div class="muted">${t("stove.no_status")}</div></div>`;
   const dayType = status?.day_type ? ctx.config?.day_types.find((d) => d.id === status.day_type?.id) : undefined;
   const loc = lang.startsWith("de") ? "de-DE" : "en-US";
   return html`<div class="card stove ${st.burning ? "burning" : ""} ${st.available === false ? "unreachable" : ""}">
     <div class="row">
-      <ha-icon class="flame" icon=${st.burning ? "mdi:fire" : "mdi:fireplace-off"}></ha-icon>
-      <h3 style="margin:0">${t("stove.title")}</h3>
+      <h3 class="hd heat"><span class="sym"><ha-icon class="flame" icon=${st.burning ? "mdi:fire" : "mdi:fireplace-off"}></ha-icon></span><span class="ht">${t("stove.title")}</span></h3>
       <span class="spacer"></span>
       ${!st.available ? html`<span class="badge unreachable">${t("stove.unavailable")}</span>` : nothing}
       ${st.error ? html`<span class="badge err">${t("stove.error_short")}</span>` : nothing}
@@ -196,6 +196,8 @@ export function renderRoomTiles(ctx: ViewCtx, filter?: string[] | null): Templat
       // kein Messwert: gestrichelt und in Worten, nie leer oder wie "aus"
       const gone = r.temperature === null || r.temperature === undefined;
       return html`<div class="tile ${roomClass(r)} ${gone ? "unreachable" : ""}">
+        <span class="sym"><ha-icon icon=${r.open ? "mdi:window-open-variant" : "mdi:thermometer"}></ha-icon></span>
+        <div class="tbody">
         <div class="tname">${r.name}</div>
         <div class="ttemp">${gone ? html`<span class="tgone">${t("dev.unavailable")}</span>` : formatTemp(r.temperature, lang)}</div>
         <div class="tsub">
@@ -209,6 +211,7 @@ export function renderRoomTiles(ctx: ViewCtx, filter?: string[] | null): Templat
               ? html`<ha-icon class="warn" icon="mdi:access-point-network-off" title=${missing === 1 ? t("room.sensor_missing") : t("room.sensors_missing", { n: missing })}></ha-icon>`
               : nothing}
           </span>
+        </div>
         </div>
       </div>`;
     })}
@@ -226,7 +229,7 @@ export const overviewStyles = css`
   }
   .hero-label {
     color: var(--wr-text2);
-    font-size: 13px;
+    font-size: 14px;
   }
   .hero-temp {
     font-size: 44px;
@@ -257,9 +260,9 @@ export const overviewStyles = css`
     gap: 8px;
     align-items: flex-start;
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: var(--wr-radius-el);
     background: color-mix(in srgb, var(--wr-warn) 14%, transparent);
-    font-size: 13px;
+    font-size: 14px;
   }
   .alert-strip .as ha-icon {
     color: var(--wr-warn);
@@ -297,14 +300,15 @@ export const overviewStyles = css`
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wr-text2);
   }
   .pellet-mini .bar {
     flex: 1;
     height: 8px;
     border-radius: 8px;
-    background: var(--wr-input-bg);
+    background: var(--wr-well-bg);
+    box-shadow: var(--wr-well);
     overflow: hidden;
     min-width: 40px;
   }
@@ -315,7 +319,7 @@ export const overviewStyles = css`
   }
   .pellet-mini .mini-refill {
     flex: none;
-    font-size: 13px;
+    font-size: 14px;
     padding: 4px 10px;
     min-height: var(--wr-touch, 44px);
   }
@@ -334,40 +338,63 @@ export const overviewStyles = css`
   .tiles {
     display: grid;
     gap: 8px;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
   }
+  /* Raumkachel nach der Knopf-Kachel der Vorlage: Symbolkreis links, Name und Temperatur rechts.
+     Hauch der Gruppenfarbe (--c) nach Zustand; nur Anzeige, nie antippbar */
   .tile {
-    background: var(--wr-card);
-    border: 2px solid var(--wr-border);
-    border-left: 4px solid var(--wr-div);
-    border-radius: 8px;
-    padding: 8px 10px;
+    --c: var(--wr-ok);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 88px;
+    padding: 10px 14px;
     min-width: 0;
+    border-radius: var(--wr-radius-el);
+    border: 1px solid var(--wr-border);
+    background: color-mix(in srgb, var(--c) var(--wr-tint-off), var(--wr-l3));
+    box-shadow: var(--wr-raised);
   }
   .tile.cold {
-    border-left-color: var(--wr-cold);
+    --c: var(--wr-cold);
   }
   .tile.warm {
-    border-left-color: var(--wr-heat);
+    --c: var(--wr-heat);
   }
-  .tile.ok {
-    border-left-color: var(--wr-ok);
+  .tile .sym {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 50%;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+  }
+  .tile .sym ha-icon {
+    --mdc-icon-size: 32px;
+  }
+  .tile .tbody {
+    flex: 1;
+    min-width: 0;
   }
   .tname {
-    font-size: 13px;
-    color: var(--wr-text2);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--wr-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .tgone {
     font-size: 14px;
-    font-weight: 400;
+    font-weight: 500;
     color: var(--wr-text2);
   }
   .ttemp {
-    font-size: 22px;
-    font-weight: 500;
+    font-size: 18px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .tsub {
@@ -375,7 +402,8 @@ export const overviewStyles = css`
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    font-size: 12px;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--wr-text2);
     min-height: 18px;
   }

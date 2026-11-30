@@ -4,6 +4,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+### Geändert
+- **Oberfläche ganz im Ebenen-Stil des Hauses** (Theme „HW18 Ebenen“), mit Rückfall auf die Farben von Home Assistant, wenn ein anderes Theme läuft.
+  - Reiterleiste immer unten, mit Gruppenfarben; die Speichern-Leiste liegt darüber.
+  - Knöpfe als große Kacheln mit Symbolkreis (Aufheizen, Szene, Pause, Zu kalt / Passt / Zu warm), gewählt = eingedrückt.
+  - Raumkacheln mit Symbolkreis, Name und Temperatur; „Wie ist es gerade?“ als Pills statt Auswahlliste (Liste erst ab 9 Räumen).
+  - Überschriften mit Symbol, Unterreiter, Diagramme als Mulden mit sauber ausgerichteten Achsen. Schrift mindestens 14 px (Achsen 12 px).
+  - Rückmelde-Karte `waermeregie-feedback-card` im selben Stil.
+- Keine Änderung an Regeln oder Sicherheitsgrenzen.
+
 ## [0.16.1] - 2026-11-29
 ### Geändert
 - **Raumbedarf feiner**, nach dem ersten Morgen mit 0.16.0: Ein Melder, der im Studio nur 33 Sekunden anschlug, hat den Ofen gestartet. Studio und Bad lagen knapp unter Ziel, das Haus war im Mittel schon warm und am Ende 1,9 K über Ziel.

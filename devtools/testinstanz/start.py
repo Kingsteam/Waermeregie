@@ -292,7 +292,13 @@ def main() -> None:
     if a.reset and cfg.exists():
         shutil.rmtree(cfg)
     (cfg / "custom_components").mkdir(parents=True, exist_ok=True)
-    (cfg / "configuration.yaml").write_text(CONFIG_YAML)
+    # Eigene Themes (nur zum Ansehen) liegen in <config>/themes und werden dann geladen.
+    themes = (cfg / "themes").is_dir() and any((cfg / "themes").glob("*.yaml"))
+    yaml_text = CONFIG_YAML
+    if themes:
+        einbindung = "frontend:\n  themes: !include_dir_merge_named themes\n"
+        yaml_text = yaml_text.replace("frontend:\n", einbindung, 1)
+    (cfg / "configuration.yaml").write_text(yaml_text)
     for name, src in (
         ("waermeregie", REPO / "custom_components" / "waermeregie"),
         ("wr_sim", HIER / "wr_sim"),

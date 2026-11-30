@@ -1,4 +1,5 @@
 // Gemeinsame Bausteine für Panel-Übersicht und Lovelace-Karte (reine Render-Funktionen).
+import { renderHead } from "./subtabs";
 import { html, nothing, type TemplateResult } from "lit";
 import type { T } from "./i18n";
 import type { Alert, Config, RoomStatus, Scene, Slot, Status } from "./types";
@@ -118,14 +119,13 @@ export function renderSceneChips(
 export function renderStove(ctx: ViewCtx, opts: { timeline?: boolean; compact?: boolean } = {}): TemplateResult {
   const { t, status, lang } = ctx;
   const st = status?.stove;
-  if (!st) return html`<div class="card stove"><h3>${t("stove.title")}</h3><div class="muted">${t("stove.no_status")}</div></div>`;
+  if (!st) return html`<div class="card stove">${renderHead("mdi:fireplace-off", t("stove.title"))}<div class="muted">${t("stove.no_status")}</div></div>`;
   const phaseIcon =
     st.phase === "block" ? "mdi:fire" : st.phase === "pause" ? "mdi:pause-circle-outline" : st.phase === "blocked" ? "mdi:fire-off" : "mdi:fireplace-off";
   const dayType = status?.day_type ? ctx.config?.day_types.find((d) => d.id === status.day_type?.id) : undefined;
   return html`<div class="card stove ${st.burning ? "burning" : ""} ${st.available === false ? "unreachable" : ""}">
     <div class="row">
-      <ha-icon class="flame" icon=${st.burning ? "mdi:fire" : phaseIcon}></ha-icon>
-      <h3 style="margin:0">${t("stove.title")}</h3>
+      <h3 class="hd heat"><span class="sym"><ha-icon class="flame" icon=${st.burning ? "mdi:fire" : phaseIcon}></ha-icon></span><span class="ht">${t("stove.title")}</span></h3>
       <span class="spacer"></span>
       ${!st.available ? html`<span class="badge unreachable">${t("stove.unavailable")}</span>` : nothing}
       ${st.error ? html`<span class="badge err">${t("stove.error_short")}</span>` : nothing}

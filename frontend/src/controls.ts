@@ -115,17 +115,17 @@ export class WrControls extends LitElement {
     const override = scene?.source === "override";
     return html`
       <div class="main ${this.compact ? "compact" : ""}">
-        <button class="big heat ${warm ? "on" : ""}" ?disabled=${disabled} title=${title} @click=${() => this._open("warmup")}>
-          <ha-icon icon="mdi:home-thermometer-outline"></ha-icon><span>${t("warmup.button")}</span>
+        <button class="kachel heat ${warm ? "on" : ""}" ?disabled=${disabled} title=${title} @click=${() => this._open("warmup")}>
+          <span class="sym"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon></span><span>${t("warmup.button")}</span>
         </button>
-        <button class="big" ?disabled=${disabled} title=${title} @click=${() => this._open("scene")}>
-          <ha-icon icon=${override ? sceneCfg?.icon || "mdi:palette-outline" : "mdi:calendar-clock"}></ha-icon>
+        <button class="kachel scene ${override ? "on" : ""}" ?disabled=${disabled} title=${title} @click=${() => this._open("scene")}>
+          <span class="sym"><ha-icon icon=${override ? sceneCfg?.icon || "mdi:palette-outline" : "mdi:calendar-clock"}></ha-icon></span>
           <span class="two"
             ><span>${scene?.name ?? t("scene.title")}</span><small>${override && scene?.until ? t("scene.override_until", { time: clockFromIso(scene.until) }) : t("scene.auto")}</small></span
           >
         </button>
-        <button class="big ${pauseUntil ? "on" : ""}" ?disabled=${disabled} title=${title} @click=${() => this._open("pause")}>
-          <ha-icon icon=${pauseUntil ? "mdi:pause-circle" : "mdi:pause"}></ha-icon><span>${t("pause.button")}</span>
+        <button class="kachel pause ${pauseUntil ? "on" : ""}" ?disabled=${disabled} title=${title} @click=${() => this._open("pause")}>
+          <span class="sym"><ha-icon icon=${pauseUntil ? "mdi:pause-circle" : "mdi:pause"}></ha-icon></span><span>${t("pause.button")}</span>
         </button>
       </div>
       ${warm || pauseUntil || delta
@@ -303,38 +303,24 @@ export class WrControls extends LitElement {
       }
       .main {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 12px;
       }
-      button.big {
-        flex-direction: column;
-        justify-content: center;
-        gap: 4px;
-        min-height: 64px;
-        border-radius: 8px;
-        padding: 8px 6px;
-        text-align: center;
-        background: var(--wr-input-bg);
-        border-color: transparent;
-        font-weight: 500;
-        line-height: 1.2;
+      button.kachel.heat {
+        --c: var(--wr-heat);
       }
-      button.big ha-icon {
-        --mdc-icon-size: 24px;
+      button.kachel.scene {
+        --c: var(--wr-accent);
       }
-      button.big.heat {
-        color: var(--wr-heat);
+      button.kachel.pause {
+        --c: var(--wr-cold);
       }
-      button.big.on {
-        background: color-mix(in srgb, var(--wr-heat) 16%, transparent);
-        border-color: var(--wr-heat);
+      .compact button.kachel {
+        min-height: 72px;
       }
-      .compact button.big {
-        min-height: 52px;
-        font-size: 13px;
-      }
-      .compact button.big ha-icon {
-        --mdc-icon-size: 20px;
+      .compact button.kachel .sym {
+        width: 48px;
+        height: 48px;
       }
       .two {
         display: flex;
@@ -351,7 +337,7 @@ export class WrControls extends LitElement {
       .two small {
         font-weight: 400;
         color: var(--wr-text2);
-        font-size: 11px;
+        font-size: 14px;
       }
       .active {
         display: flex;
@@ -363,10 +349,11 @@ export class WrControls extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 13px;
+        font-size: 14px;
         border-radius: 999px;
         padding: 2px 2px 2px 10px;
-        background: var(--wr-bg2);
+        background: var(--wr-l3);
+        box-shadow: var(--wr-raised-s);
       }
       .pill.heat {
         background: color-mix(in srgb, var(--wr-heat) 18%, transparent);
@@ -394,11 +381,11 @@ export class WrControls extends LitElement {
         background: color-mix(in srgb, var(--wr-bg) 72%, transparent);
       }
       .sheet {
-        background: var(--wr-card);
-        border: 2px solid var(--wr-border);
-        border-radius: 12px;
+        background: var(--wr-l1);
+        border: 1px solid var(--wr-border);
+        border-radius: var(--wr-radius);
         padding: 16px;
-        box-shadow: 0 4px 16px color-mix(in srgb, var(--wr-text) 22%, transparent);
+        box-shadow: 0 4px 16px color-mix(in srgb, var(--wr-text) 22%, transparent), var(--wr-raised);
       }
       .sheet .head {
         display: flex;
@@ -441,7 +428,7 @@ export class WrControls extends LitElement {
         gap: 8px;
         flex-wrap: wrap;
         padding: 8px 10px;
-        border-radius: 8px;
+        border-radius: var(--wr-radius-el);
         background: color-mix(in srgb, var(--wr-heat) 12%, transparent);
         margin-bottom: 4px;
       }
@@ -452,7 +439,7 @@ export class WrControls extends LitElement {
       }
       .list .item {
         justify-content: flex-start;
-        border-radius: 8px;
+        border-radius: var(--wr-radius-el);
         border-color: transparent;
         min-height: 44px;
         text-align: left;
@@ -463,7 +450,7 @@ export class WrControls extends LitElement {
       }
       .list .item small {
         color: var(--wr-text2);
-        font-size: 12px;
+        font-size: 14px;
       }
       .list .item.sel {
         background: color-mix(in srgb, var(--wr-heat) 16%, transparent);
@@ -471,7 +458,7 @@ export class WrControls extends LitElement {
       }
       .error-text {
         margin-top: 8px;
-        font-size: 13px;
+        font-size: 14px;
       }
     `,
   ];

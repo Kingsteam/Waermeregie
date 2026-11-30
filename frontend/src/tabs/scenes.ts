@@ -1,3 +1,4 @@
+import { renderHead } from "../subtabs";
 import { html, css, nothing } from "lit";
 import { baseStyles } from "../styles";
 import type { Scene, StoveRule } from "../types";
@@ -60,8 +61,7 @@ export class WrScenesEditor extends EditorBase {
           const used = this._usedIn(s.id);
           return html`<div class="card scene" style="border-top:4px solid ${sceneColor(s.id, ids)}">
             <div class="row">
-              ${s.icon ? html`<ha-icon icon=${s.icon}></ha-icon>` : nothing}
-              <h3 style="margin:0">${s.name || s.id}</h3>
+              ${renderHead(s.icon || "mdi:palette-outline", s.name || s.id, "accent", "margin:0")}
               <span class="spacer"></span>
               <span class="muted" style="font-size:12px">${t("id")}: ${s.id}</span>
             </div>
@@ -153,7 +153,7 @@ export class WrScenesEditor extends EditorBase {
     const t = this.t;
     const ro = this.readonly;
     return html`<div class="card" style="margin-top:16px">
-      <h3>${t("scenes.matrix")}</h3>
+      ${renderHead("mdi:view-grid-outline", t("scenes.matrix"), "accent")}
       <div class="hint">${t("scenes.matrix_hint")}</div>
       <div class="scroll">
         <table>
