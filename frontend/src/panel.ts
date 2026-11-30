@@ -658,6 +658,8 @@ export class WaermeregiePanel extends LitElement {
         flex-direction: column;
         gap: 4px;
         border: 2px solid transparent;
+        background: transparent;
+        box-shadow: none;
         padding: 8px 4px;
         min-height: 56px;
         font-size: 12px;
@@ -673,7 +675,9 @@ export class WaermeregiePanel extends LitElement {
       .dest.active {
         color: var(--wr-text);
         border-color: var(--wr-accent);
-        background: color-mix(in srgb, var(--wr-accent) 15%, transparent);
+        background: color-mix(in srgb, var(--wr-accent) 20%, var(--wr-l1));
+        box-shadow: var(--wr-pressed);
+        font-weight: 700;
       }
       .dest.active ha-icon {
         color: var(--wr-heat);
@@ -782,21 +786,27 @@ export class WaermeregiePanel extends LitElement {
       }
       .seg {
         display: flex;
-        border: 2px solid var(--wr-border);
-        border-radius: 8px;
+        border: 1px solid var(--wr-border);
+        border-radius: 999px;
         overflow: hidden;
+        background: var(--wr-l1);
+        box-shadow: var(--wr-pressed);
       }
       .seg button {
         flex: 1;
         border: 0;
-        border-radius: 0;
+        border-radius: 999px;
         justify-content: center;
+        background: transparent;
+        box-shadow: none;
       }
       .seg button.on.shadow {
-        background: color-mix(in srgb, var(--wr-warn) 18%, transparent);
+        background: color-mix(in srgb, var(--wr-warn) 24%, var(--wr-l3));
+        box-shadow: var(--wr-raised-s);
       }
       .seg button.on.active {
-        background: color-mix(in srgb, var(--wr-ok) 18%, transparent);
+        background: color-mix(in srgb, var(--wr-ok) 24%, var(--wr-l3));
+        box-shadow: var(--wr-raised-s);
       }
       .seg button.on ha-icon {
         color: var(--wr-text);

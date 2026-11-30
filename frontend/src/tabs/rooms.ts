@@ -381,7 +381,7 @@ export class WrRoomsEditor extends EditorBase {
       .item {
         justify-content: flex-start;
         border-color: transparent;
-        border-radius: 8px;
+        border-radius: var(--wr-radius-el);
         text-align: left;
       }
       .item.sel {
@@ -429,8 +429,8 @@ export class WrRoomsEditor extends EditorBase {
         margin-top: 8px;
       }
       .group {
-        border: 2px solid var(--wr-border);
-        border-radius: 8px;
+        border: 1px solid var(--wr-border);
+        border-radius: var(--wr-radius-el);
         overflow: hidden;
       }
       .ghead {

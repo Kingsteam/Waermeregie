@@ -257,7 +257,7 @@ export const overviewStyles = css`
     gap: 8px;
     align-items: flex-start;
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: var(--wr-radius-el);
     background: color-mix(in srgb, var(--wr-warn) 14%, transparent);
     font-size: 13px;
   }
@@ -305,6 +305,7 @@ export const overviewStyles = css`
     height: 8px;
     border-radius: 8px;
     background: var(--wr-input-bg);
+    box-shadow: var(--wr-pressed);
     overflow: hidden;
     min-width: 40px;
   }
@@ -337,10 +338,11 @@ export const overviewStyles = css`
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
   }
   .tile {
-    background: var(--wr-card);
-    border: 2px solid var(--wr-border);
+    background: var(--wr-l3);
+    border: 1px solid var(--wr-border);
     border-left: 4px solid var(--wr-div);
-    border-radius: 8px;
+    border-radius: var(--wr-radius-el);
+    box-shadow: var(--wr-raised-s);
     padding: 8px 10px;
     min-width: 0;
   }

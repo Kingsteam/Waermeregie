@@ -1,29 +1,41 @@
 import { css } from "lit";
 
-// Gemeinsame Gestaltung nach dem GUI-Konzept des Hauses: nur Theme-Variablen (keine festen
-// Farben), Rahmen 2 px, Radius 8, Raster 8 px, Trefferflächen mind. 44 px (Karten 56 px).
+// Gemeinsame Gestaltung nach dem GUI-Konzept des Hauses, Version 2 (Ebenen-Stil): nur Theme-Variablen
+// (keine festen Farben), zuerst --hw18-* des Haus-Themes, sonst Standardvariablen von Home Assistant.
+// Ebenen statt Rahmen, Radius 16/12, Trefferflächen mind. 44 px (Karten 56 px).
 // Farbgruppen: Wärme = orange, Kälte/Fenster = blau; Rot nur für Fehler und Gefahr.
 export const baseStyles = css`
   :host {
-    --wr-heat: var(--state-climate-heat-color, var(--orange-color));
-    --wr-cold: var(--state-climate-cool-color, var(--blue-color));
-    --wr-ok: var(--success-color);
-    --wr-warn: var(--warning-color);
-    --wr-err: var(--error-color);
-    --wr-info: var(--info-color, var(--primary-color));
+    /* Farben und Ebenen: zuerst das Haus-Theme (--hw18-*, GUI-Konzept v2), sonst die Standardwerte
+       von Home Assistant, damit die Oberfläche auch mit jedem anderen Theme sauber aussieht. */
+    --wr-heat: var(--hw18-waerme, var(--state-climate-heat-color, var(--orange-color)));
+    --wr-cold: var(--hw18-wasser, var(--state-climate-cool-color, var(--blue-color)));
+    --wr-ok: var(--hw18-ok, var(--success-color));
+    --wr-warn: var(--hw18-warn, var(--warning-color));
+    --wr-err: var(--hw18-bad, var(--error-color));
+    --wr-info: var(--hw18-info, var(--info-color, var(--primary-color)));
     --wr-primary: var(--primary-color);
-    --wr-accent: var(--accent-color, var(--primary-color));
-    --wr-text: var(--primary-text-color);
-    --wr-text2: var(--secondary-text-color);
-    --wr-inactive: var(--state-inactive-color, var(--disabled-text-color));
-    --wr-card: var(--card-background-color, var(--ha-card-background));
-    --wr-bg: var(--primary-background-color);
-    --wr-bg2: var(--secondary-background-color);
-    --wr-div: var(--divider-color);
-    --wr-border: var(--ha-card-border-color, var(--divider-color));
-    --wr-radius: 8px;
-    --wr-input-bg: var(--input-fill-color, var(--secondary-background-color));
-    --wr-hover: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+    --wr-accent: var(--hw18-accent, var(--accent-color, var(--primary-color)));
+    --wr-text: var(--hw18-text, var(--primary-text-color));
+    --wr-text2: var(--hw18-text-2, var(--secondary-text-color));
+    --wr-inactive: var(--hw18-text-3, var(--state-inactive-color, var(--disabled-text-color)));
+    /* Ebenen: l1 Mulde/Hintergrund, l2 Bereich, l3 Element (Knopf, Kachel, Pill) */
+    --wr-l1: var(--hw18-l1, var(--secondary-background-color));
+    --wr-l2: var(--hw18-l2, var(--card-background-color, var(--ha-card-background)));
+    --wr-l3: var(--hw18-l3, var(--card-background-color, var(--ha-card-background)));
+    --wr-card: var(--wr-l2);
+    --wr-bg: var(--hw18-l0, var(--primary-background-color));
+    --wr-bg2: var(--wr-l1);
+    --wr-div: var(--hw18-edge, var(--divider-color));
+    --wr-border: var(--hw18-edge, var(--ha-card-border-color, var(--divider-color)));
+    --wr-radius: 16px;
+    --wr-radius-el: 12px;
+    --wr-input-bg: var(--hw18-l0, var(--input-fill-color, var(--secondary-background-color)));
+    --wr-hover: color-mix(in srgb, var(--wr-text) 6%, transparent);
+    /* Schatten nur mit Haus-Theme; sonst unsichtbar (dann zeichnen die Konturen die Struktur) */
+    --wr-raised: -2px -2px 5px var(--hw18-hl, transparent), 4px 4px 10px var(--hw18-sh, transparent);
+    --wr-raised-s: -1px -1px 3px var(--hw18-hl, transparent), 2px 2px 5px var(--hw18-sh-s, transparent);
+    --wr-pressed: inset 3px 3px 7px var(--hw18-sh, transparent), inset -2px -2px 4px var(--hw18-hl, transparent);
     color: var(--wr-text);
     font-family: var(--paper-font-body1_-_font-family, var(--ha-font-family-body, Roboto, system-ui, sans-serif));
     font-size: 14px;
@@ -40,6 +52,7 @@ export const baseStyles = css`
   }
   h2 {
     font-size: 20px;
+    font-weight: 700;
   }
   h3 {
     font-size: 16px;
@@ -50,8 +63,8 @@ export const baseStyles = css`
   .card {
     background: var(--wr-card);
     border-radius: var(--wr-radius);
-    border: 2px solid var(--wr-border);
-    box-shadow: var(--ha-card-box-shadow, none);
+    border: 1px solid var(--wr-border);
+    box-shadow: var(--wr-raised);
     padding: 16px;
     min-width: 0;
   }
@@ -77,12 +90,15 @@ export const baseStyles = css`
     gap: 12px;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   }
+  /* Knopf = Element (Ebene 3): erhaben, gedrückt = eingedrückt */
   button {
     font: inherit;
+    font-weight: 600;
     cursor: pointer;
-    border-radius: 8px;
-    border: 2px solid var(--wr-border);
-    background: transparent;
+    border-radius: var(--wr-radius-el);
+    border: 1px solid var(--wr-border);
+    background: var(--wr-l3);
+    box-shadow: var(--wr-raised-s);
     color: var(--wr-text);
     padding: 6px 14px;
     min-height: var(--wr-touch, 44px);
@@ -91,40 +107,55 @@ export const baseStyles = css`
     gap: 6px;
   }
   button:hover:not([disabled]) {
-    background: var(--wr-hover);
+    background: color-mix(in srgb, var(--wr-text) 5%, var(--wr-l3));
+  }
+  button:active:not([disabled]) {
+    background: color-mix(in srgb, var(--wr-l3) 42%, var(--wr-l1));
+    box-shadow: var(--wr-pressed);
   }
   button[disabled] {
     cursor: default;
     opacity: 0.5;
   }
-  /* gefüllt = Tinte: höchstens eine Hauptaktion je Ansicht */
+  /* Hauptaktion: Fläche in Akzentfarbe getönt; höchstens eine je Ansicht */
   button.primary {
-    background: var(--wr-text);
-    border-color: var(--wr-text);
-    color: var(--wr-card);
+    background: color-mix(in srgb, var(--wr-accent) 20%, var(--wr-l3));
+    border-color: color-mix(in srgb, var(--wr-accent) 55%, transparent);
   }
   button.primary:hover:not([disabled]) {
-    background: color-mix(in srgb, var(--wr-text) 88%, var(--wr-card));
+    background: color-mix(in srgb, var(--wr-accent) 28%, var(--wr-l3));
   }
   button.danger {
     color: var(--wr-err);
-    border-color: var(--wr-err);
+    background: color-mix(in srgb, var(--wr-err) 14%, var(--wr-l3));
+    border-color: color-mix(in srgb, var(--wr-err) 55%, transparent);
   }
   button.danger.solid {
     background: var(--wr-err);
-    color: var(--text-primary-color);
+    color: var(--hw18-on-solid, var(--text-primary-color));
+  }
+  /* Symbol- und Textknöpfe liegen flach auf der Fläche */
+  button.icon,
+  button.text {
+    background: transparent;
+    box-shadow: none;
+    border-color: transparent;
+  }
+  button.icon:active:not([disabled]),
+  button.text:active:not([disabled]) {
+    background: var(--wr-hover);
+    box-shadow: none;
   }
   button.icon {
     padding: 4px;
     min-width: var(--wr-touch, 44px);
     justify-content: center;
-    border-color: transparent;
   }
   button:focus-visible,
   input:focus-visible,
   select:focus-visible {
-    outline: 2px solid var(--wr-accent);
-    outline-offset: 1px;
+    outline: 3px solid var(--wr-accent);
+    outline-offset: 2px;
   }
   ha-icon {
     --mdc-icon-size: 20px;
@@ -135,15 +166,16 @@ export const baseStyles = css`
     font: inherit;
     color: var(--wr-text);
     background: var(--wr-input-bg);
-    border: 2px solid var(--wr-border);
-    border-radius: 8px;
+    border: 1px solid var(--wr-border);
+    border-radius: var(--wr-radius-el);
+    box-shadow: var(--wr-pressed);
     padding: 7px 10px;
     min-height: 44px;
     width: 100%;
     min-width: 0;
   }
   select option {
-    background: var(--wr-card);
+    background: var(--wr-l2);
     color: var(--wr-text);
   }
   input[type="number"] {
@@ -160,7 +192,7 @@ export const baseStyles = css`
   label.field > span.lbl,
   .lbl {
     display: block;
-    font-weight: 500;
+    font-weight: 600;
     margin-bottom: 4px;
   }
   .chips {
@@ -168,19 +200,18 @@ export const baseStyles = css`
     flex-wrap: wrap;
     gap: 8px;
   }
-  /* Chips: rund; gewählt = Akzent-Rahmen, Fläche leicht getönt */
+  /* Pills (Chips): rund, wählen aus; gewählt = eingedrückt, getönt, Rand in Gruppenfarbe */
   .chip {
     border-radius: 999px;
-    border: 2px solid var(--wr-border);
-    padding: 4px 14px;
-    background: transparent;
+    padding: 4px 18px;
   }
   .chip.selected {
-    background: color-mix(in srgb, var(--wr-heat) 15%, transparent);
-    border-color: var(--wr-heat);
+    background: color-mix(in srgb, var(--wr-heat) 24%, var(--wr-l1));
+    border: 2px solid var(--wr-heat);
+    box-shadow: var(--wr-pressed);
   }
   .chip.auto.selected {
-    background: color-mix(in srgb, var(--wr-accent) 15%, transparent);
+    background: color-mix(in srgb, var(--wr-accent) 24%, var(--wr-l1));
     border-color: var(--wr-accent);
   }
   .badge {
@@ -224,6 +255,7 @@ export const baseStyles = css`
     gap: 12px;
     align-items: flex-start;
     border: 2px solid;
+    box-shadow: var(--wr-raised-s);
   }
   .banner.shadow {
     border-color: var(--wr-warn);
@@ -246,7 +278,7 @@ export const baseStyles = css`
   }
   .confirm {
     border: 2px solid var(--wr-err);
-    border-radius: 8px;
+    border-radius: var(--wr-radius-el);
     padding: 12px;
     margin-top: 8px;
     background: color-mix(in srgb, var(--wr-err) 8%, transparent);
@@ -256,10 +288,6 @@ export const baseStyles = css`
     margin-top: 8px;
     flex-direction: row-reverse;
     justify-content: flex-start;
-  }
-  .confirm .row button:not(.danger):not(.primary),
-  button.text {
-    border-color: transparent;
   }
   .stove .phase {
     font-size: 18px;
@@ -296,10 +324,10 @@ export const baseStyles = css`
   }
   .room .temp {
     font-size: 24px;
-    font-weight: 500;
+    font-weight: 700;
   }
   .room .name {
-    font-weight: 500;
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
   .alert {
@@ -322,9 +350,10 @@ export const baseStyles = css`
   .timeline {
     position: relative;
     height: 24px;
-    border-radius: 8px;
+    border-radius: var(--wr-radius-el);
     overflow: hidden;
-    background: var(--wr-bg2);
+    background: var(--wr-l1);
+    box-shadow: var(--wr-pressed);
   }
   .timeline .seg {
     position: absolute;
@@ -394,7 +423,7 @@ export const baseStyles = css`
     z-index: 8;
     max-width: min(560px, calc(100vw - 32px));
     padding: 12px 16px;
-    border-radius: 8px;
+    border-radius: var(--wr-radius-el);
     background: var(--wr-text);
     color: var(--wr-card);
     display: flex;

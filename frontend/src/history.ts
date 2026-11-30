@@ -325,8 +325,9 @@ export class WrHistory extends LitElement {
       font: inherit;
       font-size: 12px;
       color: var(--wr-text);
-      background: none;
-      border: 2px solid var(--wr-border);
+      background: var(--wr-l3);
+      box-shadow: var(--wr-raised-s);
+      border: 1px solid var(--wr-border);
       border-radius: 999px;
       padding: 5px 10px;
       min-height: 30px;
@@ -376,9 +377,9 @@ export class WrHistory extends LitElement {
       z-index: 2;
       min-width: 150px;
       padding: 8px 10px;
-      border-radius: 8px;
-      border: 2px solid var(--wr-border);
-      background: var(--wr-card);
+      border-radius: var(--wr-radius-el);
+      border: 1px solid var(--wr-border);
+      background: var(--wr-l3);
       color: var(--wr-text);
       font-size: 12px;
       box-shadow: 0 2px 8px color-mix(in srgb, var(--wr-text) 18%, transparent);

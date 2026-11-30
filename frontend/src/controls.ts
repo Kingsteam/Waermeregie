@@ -311,12 +311,10 @@ export class WrControls extends LitElement {
         justify-content: center;
         gap: 4px;
         min-height: 64px;
-        border-radius: 8px;
+        border-radius: var(--wr-radius-el);
         padding: 8px 6px;
         text-align: center;
-        background: var(--wr-input-bg);
-        border-color: transparent;
-        font-weight: 500;
+        font-weight: 700;
         line-height: 1.2;
       }
       button.big ha-icon {
@@ -366,7 +364,7 @@ export class WrControls extends LitElement {
         font-size: 13px;
         border-radius: 999px;
         padding: 2px 2px 2px 10px;
-        background: var(--wr-bg2);
+        background: var(--wr-l1);
       }
       .pill.heat {
         background: color-mix(in srgb, var(--wr-heat) 18%, transparent);
@@ -394,11 +392,11 @@ export class WrControls extends LitElement {
         background: color-mix(in srgb, var(--wr-bg) 72%, transparent);
       }
       .sheet {
-        background: var(--wr-card);
-        border: 2px solid var(--wr-border);
-        border-radius: 12px;
+        background: var(--wr-l2);
+        border: 1px solid var(--wr-border);
+        border-radius: var(--wr-radius);
         padding: 16px;
-        box-shadow: 0 4px 16px color-mix(in srgb, var(--wr-text) 22%, transparent);
+        box-shadow: 0 4px 16px color-mix(in srgb, var(--wr-text) 22%, transparent), var(--wr-raised);
       }
       .sheet .head {
         display: flex;
@@ -441,7 +439,7 @@ export class WrControls extends LitElement {
         gap: 8px;
         flex-wrap: wrap;
         padding: 8px 10px;
-        border-radius: 8px;
+        border-radius: var(--wr-radius-el);
         background: color-mix(in srgb, var(--wr-heat) 12%, transparent);
         margin-bottom: 4px;
       }
@@ -452,7 +450,7 @@ export class WrControls extends LitElement {
       }
       .list .item {
         justify-content: flex-start;
-        border-radius: 8px;
+        border-radius: var(--wr-radius-el);
         border-color: transparent;
         min-height: 44px;
         text-align: left;
