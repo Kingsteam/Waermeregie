@@ -88,7 +88,7 @@ export class WrHistory extends LitElement {
 
   private _chart(m: MultiModel, height: number, label: string, classes: Record<string, string>): TemplateResult {
     const i = this._hover !== null && this._hover < m.xs.length ? this._hover : null;
-    const pos = (x: number) => `calc(var(--pl) + (100% - var(--pl)) * ${x / WIDTH})`;
+    const pos = (x: number) => `calc(var(--pl) + (100% - var(--pl) - var(--pr, 0px)) * ${x / WIDTH})`;
     return html`<div
       class="plot"
       @pointermove=${(e: PointerEvent) => this._move(e, m)}
@@ -233,8 +233,10 @@ export class WrHistory extends LitElement {
     }
     .plot {
       position: relative;
-      --pl: 34px;
+      --pl: 38px;
+      --pr: 6px;
       padding-left: var(--pl);
+      padding-right: var(--pr);
       touch-action: pan-y;
     }
     svg {
@@ -304,18 +306,29 @@ export class WrHistory extends LitElement {
     .ylabels span,
     .xlabels span {
       position: absolute;
-      font-size: 14px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
       color: var(--wr-text2);
       line-height: 1;
       pointer-events: none;
     }
     .ylabels span {
       left: 0;
+      width: calc(var(--pl) - 8px);
+      text-align: right;
       transform: translateY(-50%);
     }
     .xlabels span {
       bottom: 3px;
       transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    /* erster Wert beginnt an der Kante, letzter endet dort: nichts ragt über den Rand */
+    .xlabels span:first-child {
+      transform: none;
+    }
+    .xlabels span:last-child {
+      transform: translateX(-100%);
     }
     .area {
       position: relative;

@@ -902,13 +902,22 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         ${this._error?M`<div class="hint err" role="alert">${this._error}</div>`:F}`:M`
       ${r.map(e=>this._renderSuggestion(e))}
       <div class="bar">
-        <label class="scope">
+        <div class="scope">
           <span>${e(`feedback.title`)}</span>
-          <select .value=${this._scope} @change=${e=>this._scope=e.target.value}>
-            <option value="">${e(`feedback.house`)}</option>
-            ${t.map(e=>M`<option value=${e.id} ?selected=${this._scope===e.id}>${e.name}</option>`)}
-          </select>
-        </label>
+          ${t.length>8?M`<select .value=${this._scope} @change=${e=>this._scope=e.target.value}>
+                <option value="">${e(`feedback.house`)}</option>
+                ${t.map(e=>M`<option value=${e.id} ?selected=${this._scope===e.id}>${e.name}</option>`)}
+              </select>`:M`<div class="pills" role="radiogroup" aria-label=${e(`feedback.title`)}>
+                ${[{id:``,name:e(`feedback.house`)},...t].map(e=>M`<button
+                      class="chip pill ${this._scope===e.id?`selected auto`:``}"
+                      role="radio"
+                      aria-checked=${this._scope===e.id?`true`:`false`}
+                      @click=${()=>this._scope=e.id}
+                    >
+                      ${e.name}
+                    </button>`)}
+              </div>`}
+        </div>
         <div class="btns">
           <button class="kachel fb cold" ?disabled=${this._busy} @click=${()=>this._give(`cold`)}>
             <span class="sym"><ha-icon icon="mdi:snowflake"></ha-icon></span><span>${e(`feedback.cold`)}</span>
@@ -936,10 +945,26 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       .scope {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
         font-size: 14px;
         color: var(--wr-text2);
-        flex: 1 1 150px;
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      /* Räume als Pills (rund, 40 px), waagrecht scrollbar; „Ganzes Haus“ zuerst */
+      .pills {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 4px 2px 8px;
+        scrollbar-width: thin;
+      }
+      .pill {
+        flex: none;
+        min-height: 40px;
+        padding: 0 20px;
+        font-size: 16px;
+        font-weight: 600;
       }
       .btns {
         display: flex;
@@ -1155,12 +1180,12 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       ${o.target?N`<path class="target" d=${o.target}></path>`:F}
       <path class="house" d=${o.house}></path>
     </svg>
-    ${o.last?M`<span class="dot" style="left:calc(var(--pl) + (100% - var(--pl)) * ${o.last.x/600});top:${o.last.y/i*100}%"></span>`:F}
+    ${o.last?M`<span class="dot" style="left:calc(var(--pl) + (100% - var(--pl) - var(--pr, 0px)) * ${o.last.x/600});top:${o.last.y/i*100}%"></span>`:F}
     ${a?M`<div class="ylabels" aria-hidden="true">
             ${o.yTicks.map(e=>M`<span style="top:${e.y/i*100}%">${e.value}°</span>`)}
           </div>
           <div class="xlabels" aria-hidden="true">
-            ${o.xTicks.map(e=>M`<span style="left:calc(var(--pl) + (100% - var(--pl)) * ${e.x/600})">${e.label}</span>`)}
+            ${o.xTicks.map(e=>M`<span style="left:calc(var(--pl) + (100% - var(--pl) - var(--pr, 0px)) * ${e.x/600})">${e.label}</span>`)}
           </div>`:F}
     </div>
     ${a&&r.legend!==!1?M`<figcaption class="legend">
@@ -1173,16 +1198,21 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     margin: 0;
   }
   /* Diagramm = Mulde (GUI-Konzept v2) */
-  .trend .plot {
-    position: relative;
-    --pl: 0px;
-    padding: 10px 12px 10px calc(var(--pl) + 12px);
+  .trend {
+    padding: 8px 10px 4px;
     background: var(--wr-well-bg);
     border-radius: var(--wr-radius-el);
     box-shadow: var(--wr-well);
   }
+  .trend .plot {
+    position: relative;
+    --pl: 0px;
+  }
   .trend .plot.axis {
-    --pl: 30px;
+    --pl: 34px;
+    --pr: 6px;
+    padding-left: var(--pl);
+    padding-right: var(--pr);
   }
   .trend svg {
     display: block;
@@ -1225,18 +1255,29 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .trend .ylabels span,
   .trend .xlabels span {
     position: absolute;
-    font-size: 14px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
     color: var(--wr-text2);
     line-height: 1;
     pointer-events: none;
   }
   .trend .ylabels span {
     left: 0;
+    width: calc(var(--pl) - 8px);
+    text-align: right;
     transform: translateY(-50%);
   }
   .trend .xlabels span {
     bottom: 3px;
     transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  /* erster Wert beginnt an der Kante, letzter endet dort: nichts ragt über den Rand */
+  .trend .xlabels span:first-child {
+    transform: none;
+  }
+  .trend .xlabels span:last-child {
+    transform: translateX(-100%);
   }
   .trend .legend {
     display: flex;
@@ -1345,6 +1386,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         </button>`:F}
   </div>`}var jt={de:[`So`,`Mo`,`Di`,`Mi`,`Do`,`Fr`,`Sa`],en:[`Sun`,`Mon`,`Tue`,`Wed`,`Thu`,`Fri`,`Sat`]};function Mt(e,t,n){let r=/^(\d{4})-(\d{2})-(\d{2})/.exec(e),i=t?/^(\d{4})-(\d{2})-(\d{2})/.exec(t):null;if(!r)return Y(e,t,n);let a=Date.UTC(+r[1],r[2]-1,+r[3]),o=i?Date.UTC(+i[1],i[2]-1,+i[3]):null,s=o===null?null:Math.round((a-o)/864e5);return s===0?J(e):s!==null&&s>0&&s<7?`${jt[n.startsWith(`de`)?`de`:`en`][new Date(a).getUTCDay()]} ${J(e)}`:Y(e,t,n)}function Nt(e){if(e.temperature===null||e.temperature===void 0||e.target===null||e.target===void 0)return``;let t=e.target-e.temperature;return t>.3?`cold`:t<-.5?`warm`:`ok`}function Pt(e,t){let{t:n,lang:r}=e,i=e.status?.rooms??[];return t?.length&&(i=t.map(e=>i.find(t=>t.id===e)).filter(e=>!!e)),i.length?M`<div class="tiles">
     ${i.map(e=>{let t=e.sensors_missing??0,i=e.temperature===null||e.temperature===void 0;return M`<div class="tile ${Nt(e)} ${i?`unreachable`:``}">
+        <span class="sym"><ha-icon icon=${e.open?`mdi:window-open-variant`:`mdi:thermometer`}></ha-icon></span>
+        <div class="tbody">
         <div class="tname">${e.name}</div>
         <div class="ttemp">${i?M`<span class="tgone">${n(`dev.unavailable`)}</span>`:Be(e.temperature,r)}</div>
         <div class="tsub">
@@ -1356,6 +1399,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             ${e.occupied===!0?M`<ha-icon icon="mdi:account" title=${n(`room.occupied`)}></ha-icon>`:F}
             ${t>0?M`<ha-icon class="warn" icon="mdi:access-point-network-off" title=${t===1?n(`room.sensor_missing`):n(`room.sensors_missing`,{n:t})}></ha-icon>`:F}
           </span>
+        </div>
         </div>
       </div>`})}
   </div>`:M`<div class="muted">${t?.length?n(`card.no_rooms`):n(`rooms.none`)}</div>`}var Ft=o`
@@ -1478,41 +1522,63 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .tiles {
     display: grid;
     gap: 8px;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
   }
+  /* Raumkachel nach der Knopf-Kachel der Vorlage: Symbolkreis links, Name und Temperatur rechts.
+     Hauch der Gruppenfarbe (--c) nach Zustand; nur Anzeige, nie antippbar */
   .tile {
-    background: var(--wr-l3);
-    border: 1px solid var(--wr-border);
-    border-left: 4px solid var(--wr-div);
-    border-radius: var(--wr-radius-el);
-    box-shadow: var(--wr-raised-s);
-    padding: 8px 10px;
+    --c: var(--wr-ok);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 88px;
+    padding: 10px 14px;
     min-width: 0;
+    border-radius: var(--wr-radius-el);
+    border: 1px solid var(--wr-border);
+    background: color-mix(in srgb, var(--c) var(--wr-tint-off), var(--wr-l3));
+    box-shadow: var(--wr-raised);
   }
   .tile.cold {
-    border-left-color: var(--wr-cold);
+    --c: var(--wr-cold);
   }
   .tile.warm {
-    border-left-color: var(--wr-heat);
+    --c: var(--wr-heat);
   }
-  .tile.ok {
-    border-left-color: var(--wr-ok);
+  .tile .sym {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 50%;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+  }
+  .tile .sym ha-icon {
+    --mdc-icon-size: 32px;
+  }
+  .tile .tbody {
+    flex: 1;
+    min-width: 0;
   }
   .tname {
-    font-size: 14px;
-    color: var(--wr-text2);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--wr-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .tgone {
     font-size: 14px;
-    font-weight: 400;
+    font-weight: 500;
     color: var(--wr-text2);
   }
   .ttemp {
-    font-size: 22px;
-    font-weight: 500;
+    font-size: 18px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .tsub {
@@ -1521,6 +1587,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     justify-content: space-between;
     gap: 4px;
     font-size: 14px;
+    font-weight: 500;
     color: var(--wr-text2);
     min-height: 18px;
   }
@@ -1595,13 +1662,14 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         font-size: 34px;
       }
       .tiles {
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 110px), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
       }
       .tile {
-        padding: 6px 8px;
+        min-height: 72px;
       }
-      .ttemp {
-        font-size: 18px;
+      .tile .sym {
+        width: 48px;
+        height: 48px;
       }
       .banner {
         padding: 8px 12px;

@@ -891,7 +891,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       }
     `];function Kt(){let e=window.customElements;e.get(`wr-controls`)||e.define(`wr-controls`,Gt)}var qt,Jt=`wr-history-hidden`;function Yt(){try{let e=JSON.parse(window.localStorage.getItem(Jt)??`[]`);return new Set(Array.isArray(e)?e.filter(e=>typeof e==`string`):[])}catch{return/* @__PURE__ */ new Set}}var X=600,Xt=class extends F{constructor(){super(),this.points=null,this.rooms=[],this.lang=`de`,this.dark=!1,this._hover=null,this._hidden=Yt()}_toggle(e){let t=new Set(this._hidden);t.has(e)?t.delete(e):t.add(e),this._hidden=t;try{window.localStorage.setItem(Jt,JSON.stringify([...t]))}catch{}}_chip(e,t,n){let r=!this._hidden.has(e);return k`<button class="chip ${r?``:`off`}" aria-pressed=${r?`true`:`false`} @click=${()=>this._toggle(e)}>
       <i class="lg ${t}"></i>${n}
-    </button>`}get _t(){return J(this.lang)}_move(e,t){let n=e.currentTarget,r=n.getBoundingClientRect(),i=parseFloat(getComputedStyle(n).paddingLeft)||0,a=Math.max(1,r.width-i),o=(e.clientX-r.left-i)/a*X;this._hover=Ot(t.xs,o)}_chart(e,t,n,r){let i=this._hover!==null&&this._hover<e.xs.length?this._hover:null,a=e=>`calc(var(--pl) + (100% - var(--pl)) * ${e/X})`;return k`<div
+    </button>`}get _t(){return J(this.lang)}_move(e,t){let n=e.currentTarget,r=n.getBoundingClientRect(),i=parseFloat(getComputedStyle(n).paddingLeft)||0,a=Math.max(1,r.width-i),o=(e.clientX-r.left-i)/a*X;this._hover=Ot(t.xs,o)}_chart(e,t,n,r){let i=this._hover!==null&&this._hover<e.xs.length?this._hover:null,a=e=>`calc(var(--pl) + (100% - var(--pl) - var(--pr, 0px)) * ${e/X})`;return k`<div
       class="plot"
       @pointermove=${t=>this._move(t,e)}
       @pointerdown=${t=>this._move(t,e)}
@@ -984,8 +984,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     }
     .plot {
       position: relative;
-      --pl: 34px;
+      --pl: 38px;
+      --pr: 6px;
       padding-left: var(--pl);
+      padding-right: var(--pr);
       touch-action: pan-y;
     }
     svg {
@@ -1055,18 +1057,29 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     .ylabels span,
     .xlabels span {
       position: absolute;
-      font-size: 14px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
       color: var(--wr-text2);
       line-height: 1;
       pointer-events: none;
     }
     .ylabels span {
       left: 0;
+      width: calc(var(--pl) - 8px);
+      text-align: right;
       transform: translateY(-50%);
     }
     .xlabels span {
       bottom: 3px;
       transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    /* erster Wert beginnt an der Kante, letzter endet dort: nichts ragt über den Rand */
+    .xlabels span:first-child {
+      transform: none;
+    }
+    .xlabels span:last-child {
+      transform: translateX(-100%);
     }
     .area {
       position: relative;
@@ -1197,13 +1210,22 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         ${this._error?k`<div class="hint err" role="alert">${this._error}</div>`:M}`:k`
       ${r.map(e=>this._renderSuggestion(e))}
       <div class="bar">
-        <label class="scope">
+        <div class="scope">
           <span>${e(`feedback.title`)}</span>
-          <select .value=${this._scope} @change=${e=>this._scope=e.target.value}>
-            <option value="">${e(`feedback.house`)}</option>
-            ${t.map(e=>k`<option value=${e.id} ?selected=${this._scope===e.id}>${e.name}</option>`)}
-          </select>
-        </label>
+          ${t.length>8?k`<select .value=${this._scope} @change=${e=>this._scope=e.target.value}>
+                <option value="">${e(`feedback.house`)}</option>
+                ${t.map(e=>k`<option value=${e.id} ?selected=${this._scope===e.id}>${e.name}</option>`)}
+              </select>`:k`<div class="pills" role="radiogroup" aria-label=${e(`feedback.title`)}>
+                ${[{id:``,name:e(`feedback.house`)},...t].map(e=>k`<button
+                      class="chip pill ${this._scope===e.id?`selected auto`:``}"
+                      role="radio"
+                      aria-checked=${this._scope===e.id?`true`:`false`}
+                      @click=${()=>this._scope=e.id}
+                    >
+                      ${e.name}
+                    </button>`)}
+              </div>`}
+        </div>
         <div class="btns">
           <button class="kachel fb cold" ?disabled=${this._busy} @click=${()=>this._give(`cold`)}>
             <span class="sym"><ha-icon icon="mdi:snowflake"></ha-icon></span><span>${e(`feedback.cold`)}</span>
@@ -1231,10 +1253,26 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       .scope {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
         font-size: 14px;
         color: var(--wr-text2);
-        flex: 1 1 150px;
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      /* Räume als Pills (rund, 40 px), waagrecht scrollbar; „Ganzes Haus“ zuerst */
+      .pills {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 4px 2px 8px;
+        scrollbar-width: thin;
+      }
+      .pill {
+        flex: none;
+        min-height: 40px;
+        padding: 0 20px;
+        font-size: 16px;
+        font-weight: 600;
       }
       .btns {
         display: flex;
@@ -1391,12 +1429,12 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       ${o.target?A`<path class="target" d=${o.target}></path>`:M}
       <path class="house" d=${o.house}></path>
     </svg>
-    ${o.last?k`<span class="dot" style="left:calc(var(--pl) + (100% - var(--pl)) * ${o.last.x/600});top:${o.last.y/i*100}%"></span>`:M}
+    ${o.last?k`<span class="dot" style="left:calc(var(--pl) + (100% - var(--pl) - var(--pr, 0px)) * ${o.last.x/600});top:${o.last.y/i*100}%"></span>`:M}
     ${a?k`<div class="ylabels" aria-hidden="true">
             ${o.yTicks.map(e=>k`<span style="top:${e.y/i*100}%">${e.value}°</span>`)}
           </div>
           <div class="xlabels" aria-hidden="true">
-            ${o.xTicks.map(e=>k`<span style="left:calc(var(--pl) + (100% - var(--pl)) * ${e.x/600})">${e.label}</span>`)}
+            ${o.xTicks.map(e=>k`<span style="left:calc(var(--pl) + (100% - var(--pl) - var(--pr, 0px)) * ${e.x/600})">${e.label}</span>`)}
           </div>`:M}
     </div>
     ${a&&r.legend!==!1?k`<figcaption class="legend">
@@ -1409,16 +1447,21 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     margin: 0;
   }
   /* Diagramm = Mulde (GUI-Konzept v2) */
-  .trend .plot {
-    position: relative;
-    --pl: 0px;
-    padding: 10px 12px 10px calc(var(--pl) + 12px);
+  .trend {
+    padding: 8px 10px 4px;
     background: var(--wr-well-bg);
     border-radius: var(--wr-radius-el);
     box-shadow: var(--wr-well);
   }
+  .trend .plot {
+    position: relative;
+    --pl: 0px;
+  }
   .trend .plot.axis {
-    --pl: 30px;
+    --pl: 34px;
+    --pr: 6px;
+    padding-left: var(--pl);
+    padding-right: var(--pr);
   }
   .trend svg {
     display: block;
@@ -1461,18 +1504,29 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .trend .ylabels span,
   .trend .xlabels span {
     position: absolute;
-    font-size: 14px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
     color: var(--wr-text2);
     line-height: 1;
     pointer-events: none;
   }
   .trend .ylabels span {
     left: 0;
+    width: calc(var(--pl) - 8px);
+    text-align: right;
     transform: translateY(-50%);
   }
   .trend .xlabels span {
     bottom: 3px;
     transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  /* erster Wert beginnt an der Kante, letzter endet dort: nichts ragt über den Rand */
+  .trend .xlabels span:first-child {
+    transform: none;
+  }
+  .trend .xlabels span:last-child {
+    transform: translateX(-100%);
   }
   .trend .legend {
     display: flex;
@@ -1610,6 +1664,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     </details>
   </div>`}function gn(e){if(e.temperature===null||e.temperature===void 0||e.target===null||e.target===void 0)return``;let t=e.target-e.temperature;return t>.3?`cold`:t<-.5?`warm`:`ok`}function _n(e,t){let{t:n,lang:r}=e,i=e.status?.rooms??[];return t?.length&&(i=t.map(e=>i.find(t=>t.id===e)).filter(e=>!!e)),i.length?k`<div class="tiles">
     ${i.map(e=>{let t=e.sensors_missing??0,i=e.temperature===null||e.temperature===void 0;return k`<div class="tile ${gn(e)} ${i?`unreachable`:``}">
+        <span class="sym"><ha-icon icon=${e.open?`mdi:window-open-variant`:`mdi:thermometer`}></ha-icon></span>
+        <div class="tbody">
         <div class="tname">${e.name}</div>
         <div class="ttemp">${i?k`<span class="tgone">${n(`dev.unavailable`)}</span>`:H(e.temperature,r)}</div>
         <div class="tsub">
@@ -1621,6 +1677,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             ${e.occupied===!0?k`<ha-icon icon="mdi:account" title=${n(`room.occupied`)}></ha-icon>`:M}
             ${t>0?k`<ha-icon class="warn" icon="mdi:access-point-network-off" title=${t===1?n(`room.sensor_missing`):n(`room.sensors_missing`,{n:t})}></ha-icon>`:M}
           </span>
+        </div>
         </div>
       </div>`})}
   </div>`:k`<div class="muted">${t?.length?n(`card.no_rooms`):n(`rooms.none`)}</div>`}var vn=o`
@@ -1743,41 +1800,63 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .tiles {
     display: grid;
     gap: 8px;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
   }
+  /* Raumkachel nach der Knopf-Kachel der Vorlage: Symbolkreis links, Name und Temperatur rechts.
+     Hauch der Gruppenfarbe (--c) nach Zustand; nur Anzeige, nie antippbar */
   .tile {
-    background: var(--wr-l3);
-    border: 1px solid var(--wr-border);
-    border-left: 4px solid var(--wr-div);
-    border-radius: var(--wr-radius-el);
-    box-shadow: var(--wr-raised-s);
-    padding: 8px 10px;
+    --c: var(--wr-ok);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 88px;
+    padding: 10px 14px;
     min-width: 0;
+    border-radius: var(--wr-radius-el);
+    border: 1px solid var(--wr-border);
+    background: color-mix(in srgb, var(--c) var(--wr-tint-off), var(--wr-l3));
+    box-shadow: var(--wr-raised);
   }
   .tile.cold {
-    border-left-color: var(--wr-cold);
+    --c: var(--wr-cold);
   }
   .tile.warm {
-    border-left-color: var(--wr-heat);
+    --c: var(--wr-heat);
   }
-  .tile.ok {
-    border-left-color: var(--wr-ok);
+  .tile .sym {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 50%;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+  }
+  .tile .sym ha-icon {
+    --mdc-icon-size: 32px;
+  }
+  .tile .tbody {
+    flex: 1;
+    min-width: 0;
   }
   .tname {
-    font-size: 14px;
-    color: var(--wr-text2);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--wr-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .tgone {
     font-size: 14px;
-    font-weight: 400;
+    font-weight: 500;
     color: var(--wr-text2);
   }
   .ttemp {
-    font-size: 22px;
-    font-weight: 500;
+    font-size: 18px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .tsub {
@@ -1786,6 +1865,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     justify-content: space-between;
     gap: 4px;
     font-size: 14px;
+    font-weight: 500;
     color: var(--wr-text2);
     min-height: 18px;
   }
@@ -3417,6 +3497,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         ${this._dirty?k`<span class="badge warn" title=${e(`editor.unsaved`)}>●</span>`:M}
       </div>
       <div class="body">
+        <div class="content">
+          <main>${this._renderBody()}</main>
+          ${pr.includes(this._tab)&&this._draft?this._renderSaveBar():M}
+        </div>
         <nav class="rail" aria-label=${e(`title`)}>
           ${ur.map(t=>k`<button
               class="dest ${this._tab===t.id?`active`:``}"
@@ -3427,10 +3511,6 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               <span class="lab">${e(`tab.${t.id}`)}</span>
             </button>`)}
         </nav>
-        <div class="content">
-          <main>${this._renderBody()}</main>
-          ${pr.includes(this._tab)&&this._draft?this._renderSaveBar():M}
-        </div>
       </div>
       ${this._refillNote?k`<div class="toast" role="status"><ha-icon icon="mdi:check"></ha-icon>${this._refillNote}</div>`:M}
     `}_renderBody(){let e=this._t;if(this._loadError&&!this._saved)return k`<div class="banner error">
@@ -3588,6 +3668,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         flex-direction: column;
         min-height: 100vh;
         background: var(--wr-bg);
+        --wr-rail-h: 72px;
+        --wr-toast-offset: calc(var(--wr-rail-h) + 8px);
+        --wr-savebar-bottom: calc(var(--wr-rail-h) + 8px);
       }
       .toolbar {
         display: flex;
@@ -3610,40 +3693,64 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         color: inherit;
         margin-left: -8px;
       }
-      /* Navigation: links eine schmale Seitenleiste, schmal (< 870 px) unten */
+      /* Navigation: Reiterleiste immer unten (GUI-Konzept v2): Fläche Ebene 2, oben rund,
+         schmal Symbol über Wort, ab 760 px Symbol links und Wort rechts */
       .body {
         flex: 1;
         display: flex;
+        flex-direction: column;
         min-height: 0;
+      }
+      .content {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        padding-bottom: 24px;
+      }
+      .more-log {
+        margin-top: 8px;
       }
       .rail {
         flex: none;
-        width: 88px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 10px 6px;
-        background: var(--wr-l1);
-        box-shadow: 4px 0 14px -6px var(--wr-sh);
         position: sticky;
-        top: 0;
-        height: calc(100vh - var(--header-height, 56px));
-        overflow-y: auto;
+        bottom: 0;
+        z-index: 6;
+        display: flex;
+        gap: 4px;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+        background: var(--wr-l2);
+        border-radius: 18px 18px 0 0;
+        box-shadow: -2px -2px 5px var(--wr-hl), 3px -3px 9px var(--wr-sh);
       }
       .dest {
+        --c: var(--wr-accent);
+        flex: 1 1 0;
+        min-width: 0;
         flex-direction: column;
-        gap: 4px;
-        border: 2px solid transparent;
+        justify-content: center;
+        gap: 2px;
+        border: 0;
+        border-radius: 14px;
         background: transparent;
         box-shadow: none;
-        padding: 8px 4px;
-        min-height: 64px;
+        padding: 4px 2px;
+        min-height: 60px;
+        font-size: 12px;
         font-weight: 600;
-        font-size: 14px;
-        line-height: 1.2;
+        line-height: 1.15;
         text-align: center;
-        color: var(--wr-text2);
-        justify-content: center;
+        color: var(--hw18-text-2, var(--wr-text2));
+      }
+      .dest:nth-child(1) { --c: var(--hw18-licht, var(--amber-color, var(--wr-accent))); }
+      .dest:nth-child(2) { --c: var(--hw18-haus, var(--teal-color, var(--wr-ok))); }
+      .dest:nth-child(3) { --c: var(--hw18-schlaf, var(--purple-color, var(--wr-info))); }
+      .dest:nth-child(4) { --c: var(--hw18-wasser, var(--blue-color, var(--wr-cold))); }
+      .dest:nth-child(5) { --c: var(--hw18-musik, var(--pink-color, var(--wr-heat))); }
+      .dest:nth-child(6) { --c: var(--hw18-schloss, var(--green-color, var(--wr-ok))); }
+      .dest ha-icon {
+        --mdc-icon-size: 22px;
+        color: var(--hw18-text-3, var(--wr-inactive));
       }
       .dest .ic {
         position: relative;
@@ -3651,13 +3758,12 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       }
       .dest.active {
         color: var(--wr-text);
-        border-color: color-mix(in srgb, var(--wr-accent) 62%, transparent);
-        background: color-mix(in srgb, var(--wr-accent) var(--wr-tint-on), var(--wr-well-bg));
-        box-shadow: var(--wr-pressed);
         font-weight: 700;
+        background: color-mix(in srgb, var(--c) 18%, var(--wr-l3));
+        box-shadow: inset 2px 2px 5px var(--wr-sh-s), inset -2px -2px 4px var(--wr-hl), inset 0 0 0 1.5px color-mix(in srgb, var(--c) 40%, transparent);
       }
       .dest.active ha-icon {
-        color: var(--wr-heat);
+        color: var(--c);
       }
       .dest .dot {
         position: absolute;
@@ -3668,51 +3774,19 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         border-radius: 50%;
         background: var(--wr-warn);
       }
-      .content {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-      }
-      .more-log {
-        margin-top: 8px;
-      }
-      @media (max-width: 870px) {
-        .rail {
-          position: fixed;
-          top: auto;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          width: auto;
-          height: auto;
-          overflow: visible;
-          flex-direction: row;
-          gap: 0;
-          padding: 6px 8px;
-          gap: 6px;
-          box-shadow: 0 -6px 14px -6px var(--wr-sh);
-          background: var(--wr-l1);
-          z-index: 6;
+      @media (min-width: 760px) {
+        :host {
+          --wr-rail-h: 68px;
         }
         .dest {
-          flex: 1 1 0;
-          min-width: 0;
-          padding: 6px 2px;
+          flex-direction: row;
+          gap: 12px;
+          min-height: 56px;
+          padding: 0 18px;
+          font-size: 19px;
         }
-        .dest .lab {
-          font-size: 12px;
-          max-width: 100%;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .content {
-          padding-bottom: 88px;
-        }
-        :host {
-          --wr-toast-offset: 72px;
-          --wr-savebar-bottom: 72px;
+        .dest ha-icon {
+          --mdc-icon-size: 30px;
         }
       }
       main {
@@ -3827,9 +3901,12 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         flex-wrap: wrap;
         align-items: center;
         gap: 8px 16px;
-        padding: 10px 16px;
-        background: var(--wr-card);
-        border-top: 1px solid var(--wr-div);
+        min-height: 56px;
+        padding: 8px 16px;
+        margin: 0 8px;
+        background: var(--wr-l2);
+        border-radius: 14px 14px 0 0;
+        box-shadow: -2px -2px 5px var(--wr-hl), 3px -3px 9px var(--wr-sh);
       }
       .savebar.dirty {
         border-top: 3px solid var(--wr-warn);

@@ -196,6 +196,8 @@ export function renderRoomTiles(ctx: ViewCtx, filter?: string[] | null): Templat
       // kein Messwert: gestrichelt und in Worten, nie leer oder wie "aus"
       const gone = r.temperature === null || r.temperature === undefined;
       return html`<div class="tile ${roomClass(r)} ${gone ? "unreachable" : ""}">
+        <span class="sym"><ha-icon icon=${r.open ? "mdi:window-open-variant" : "mdi:thermometer"}></ha-icon></span>
+        <div class="tbody">
         <div class="tname">${r.name}</div>
         <div class="ttemp">${gone ? html`<span class="tgone">${t("dev.unavailable")}</span>` : formatTemp(r.temperature, lang)}</div>
         <div class="tsub">
@@ -209,6 +211,7 @@ export function renderRoomTiles(ctx: ViewCtx, filter?: string[] | null): Templat
               ? html`<ha-icon class="warn" icon="mdi:access-point-network-off" title=${missing === 1 ? t("room.sensor_missing") : t("room.sensors_missing", { n: missing })}></ha-icon>`
               : nothing}
           </span>
+        </div>
         </div>
       </div>`;
     })}
@@ -335,41 +338,63 @@ export const overviewStyles = css`
   .tiles {
     display: grid;
     gap: 8px;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
   }
+  /* Raumkachel nach der Knopf-Kachel der Vorlage: Symbolkreis links, Name und Temperatur rechts.
+     Hauch der Gruppenfarbe (--c) nach Zustand; nur Anzeige, nie antippbar */
   .tile {
-    background: var(--wr-l3);
-    border: 1px solid var(--wr-border);
-    border-left: 4px solid var(--wr-div);
-    border-radius: var(--wr-radius-el);
-    box-shadow: var(--wr-raised-s);
-    padding: 8px 10px;
+    --c: var(--wr-ok);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 88px;
+    padding: 10px 14px;
     min-width: 0;
+    border-radius: var(--wr-radius-el);
+    border: 1px solid var(--wr-border);
+    background: color-mix(in srgb, var(--c) var(--wr-tint-off), var(--wr-l3));
+    box-shadow: var(--wr-raised);
   }
   .tile.cold {
-    border-left-color: var(--wr-cold);
+    --c: var(--wr-cold);
   }
   .tile.warm {
-    border-left-color: var(--wr-heat);
+    --c: var(--wr-heat);
   }
-  .tile.ok {
-    border-left-color: var(--wr-ok);
+  .tile .sym {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 50%;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+  }
+  .tile .sym ha-icon {
+    --mdc-icon-size: 32px;
+  }
+  .tile .tbody {
+    flex: 1;
+    min-width: 0;
   }
   .tname {
-    font-size: 14px;
-    color: var(--wr-text2);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--wr-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .tgone {
     font-size: 14px;
-    font-weight: 400;
+    font-weight: 500;
     color: var(--wr-text2);
   }
   .ttemp {
-    font-size: 22px;
-    font-weight: 500;
+    font-size: 18px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .tsub {
@@ -378,6 +403,7 @@ export const overviewStyles = css`
     justify-content: space-between;
     gap: 4px;
     font-size: 14px;
+    font-weight: 500;
     color: var(--wr-text2);
     min-height: 18px;
   }

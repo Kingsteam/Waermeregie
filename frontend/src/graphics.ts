@@ -122,13 +122,13 @@ export function renderTrendChart(
       ${m.target ? svg`<path class="target" d=${m.target}></path>` : nothing}
       <path class="house" d=${m.house}></path>
     </svg>
-    ${m.last ? html`<span class="dot" style="left:calc(var(--pl) + (100% - var(--pl)) * ${m.last.x / width});top:${(m.last.y / height) * 100}%"></span>` : nothing}
+    ${m.last ? html`<span class="dot" style="left:calc(var(--pl) + (100% - var(--pl) - var(--pr, 0px)) * ${m.last.x / width});top:${(m.last.y / height) * 100}%"></span>` : nothing}
     ${axis
       ? html`<div class="ylabels" aria-hidden="true">
             ${m.yTicks.map((tk) => html`<span style="top:${(tk.y / height) * 100}%">${tk.value}°</span>`)}
           </div>
           <div class="xlabels" aria-hidden="true">
-            ${m.xTicks.map((tk) => html`<span style="left:calc(var(--pl) + (100% - var(--pl)) * ${tk.x / width})">${tk.label}</span>`)}
+            ${m.xTicks.map((tk) => html`<span style="left:calc(var(--pl) + (100% - var(--pl) - var(--pr, 0px)) * ${tk.x / width})">${tk.label}</span>`)}
           </div>`
       : nothing}
     </div>
@@ -147,16 +147,21 @@ export const chartStyles = css`
     margin: 0;
   }
   /* Diagramm = Mulde (GUI-Konzept v2) */
-  .trend .plot {
-    position: relative;
-    --pl: 0px;
-    padding: 10px 12px 10px calc(var(--pl) + 12px);
+  .trend {
+    padding: 8px 10px 4px;
     background: var(--wr-well-bg);
     border-radius: var(--wr-radius-el);
     box-shadow: var(--wr-well);
   }
+  .trend .plot {
+    position: relative;
+    --pl: 0px;
+  }
   .trend .plot.axis {
-    --pl: 30px;
+    --pl: 34px;
+    --pr: 6px;
+    padding-left: var(--pl);
+    padding-right: var(--pr);
   }
   .trend svg {
     display: block;
@@ -199,18 +204,29 @@ export const chartStyles = css`
   .trend .ylabels span,
   .trend .xlabels span {
     position: absolute;
-    font-size: 14px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
     color: var(--wr-text2);
     line-height: 1;
     pointer-events: none;
   }
   .trend .ylabels span {
     left: 0;
+    width: calc(var(--pl) - 8px);
+    text-align: right;
     transform: translateY(-50%);
   }
   .trend .xlabels span {
     bottom: 3px;
     transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  /* erster Wert beginnt an der Kante, letzter endet dort: nichts ragt über den Rand */
+  .trend .xlabels span:first-child {
+    transform: none;
+  }
+  .trend .xlabels span:last-child {
+    transform: translateX(-100%);
   }
   .trend .legend {
     display: flex;

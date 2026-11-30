@@ -237,13 +237,14 @@ export class WaermeregieCard extends LitElement {
         font-size: 34px;
       }
       .tiles {
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 110px), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
       }
       .tile {
-        padding: 6px 8px;
+        min-height: 72px;
       }
-      .ttemp {
-        font-size: 18px;
+      .tile .sym {
+        width: 48px;
+        height: 48px;
       }
       .banner {
         padding: 8px 12px;

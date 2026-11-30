@@ -338,6 +338,10 @@ export class WaermeregiePanel extends LitElement {
         ${this._dirty ? html`<span class="badge warn" title=${t("editor.unsaved")}>●</span>` : nothing}
       </div>
       <div class="body">
+        <div class="content">
+          <main>${this._renderBody()}</main>
+          ${EDITOR_TABS.includes(this._tab) && this._draft ? this._renderSaveBar() : nothing}
+        </div>
         <nav class="rail" aria-label=${t("title")}>
           ${TABS.map(
             (tab) => html`<button
@@ -352,10 +356,6 @@ export class WaermeregiePanel extends LitElement {
             </button>`,
           )}
         </nav>
-        <div class="content">
-          <main>${this._renderBody()}</main>
-          ${EDITOR_TABS.includes(this._tab) && this._draft ? this._renderSaveBar() : nothing}
-        </div>
       </div>
       ${this._refillNote ? html`<div class="toast" role="status"><ha-icon icon="mdi:check"></ha-icon>${this._refillNote}</div>` : nothing}
     `;
@@ -614,6 +614,9 @@ export class WaermeregiePanel extends LitElement {
         flex-direction: column;
         min-height: 100vh;
         background: var(--wr-bg);
+        --wr-rail-h: 72px;
+        --wr-toast-offset: calc(var(--wr-rail-h) + 8px);
+        --wr-savebar-bottom: calc(var(--wr-rail-h) + 8px);
       }
       .toolbar {
         display: flex;
@@ -636,40 +639,64 @@ export class WaermeregiePanel extends LitElement {
         color: inherit;
         margin-left: -8px;
       }
-      /* Navigation: links eine schmale Seitenleiste, schmal (< 870 px) unten */
+      /* Navigation: Reiterleiste immer unten (GUI-Konzept v2): Fläche Ebene 2, oben rund,
+         schmal Symbol über Wort, ab 760 px Symbol links und Wort rechts */
       .body {
         flex: 1;
         display: flex;
+        flex-direction: column;
         min-height: 0;
+      }
+      .content {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        padding-bottom: 24px;
+      }
+      .more-log {
+        margin-top: 8px;
       }
       .rail {
         flex: none;
-        width: 88px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 10px 6px;
-        background: var(--wr-l1);
-        box-shadow: 4px 0 14px -6px var(--wr-sh);
         position: sticky;
-        top: 0;
-        height: calc(100vh - var(--header-height, 56px));
-        overflow-y: auto;
+        bottom: 0;
+        z-index: 6;
+        display: flex;
+        gap: 4px;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+        background: var(--wr-l2);
+        border-radius: 18px 18px 0 0;
+        box-shadow: -2px -2px 5px var(--wr-hl), 3px -3px 9px var(--wr-sh);
       }
       .dest {
+        --c: var(--wr-accent);
+        flex: 1 1 0;
+        min-width: 0;
         flex-direction: column;
-        gap: 4px;
-        border: 2px solid transparent;
+        justify-content: center;
+        gap: 2px;
+        border: 0;
+        border-radius: 14px;
         background: transparent;
         box-shadow: none;
-        padding: 8px 4px;
-        min-height: 64px;
+        padding: 4px 2px;
+        min-height: 60px;
+        font-size: 12px;
         font-weight: 600;
-        font-size: 14px;
-        line-height: 1.2;
+        line-height: 1.15;
         text-align: center;
-        color: var(--wr-text2);
-        justify-content: center;
+        color: var(--hw18-text-2, var(--wr-text2));
+      }
+      .dest:nth-child(1) { --c: var(--hw18-licht, var(--amber-color, var(--wr-accent))); }
+      .dest:nth-child(2) { --c: var(--hw18-haus, var(--teal-color, var(--wr-ok))); }
+      .dest:nth-child(3) { --c: var(--hw18-schlaf, var(--purple-color, var(--wr-info))); }
+      .dest:nth-child(4) { --c: var(--hw18-wasser, var(--blue-color, var(--wr-cold))); }
+      .dest:nth-child(5) { --c: var(--hw18-musik, var(--pink-color, var(--wr-heat))); }
+      .dest:nth-child(6) { --c: var(--hw18-schloss, var(--green-color, var(--wr-ok))); }
+      .dest ha-icon {
+        --mdc-icon-size: 22px;
+        color: var(--hw18-text-3, var(--wr-inactive));
       }
       .dest .ic {
         position: relative;
@@ -677,13 +704,12 @@ export class WaermeregiePanel extends LitElement {
       }
       .dest.active {
         color: var(--wr-text);
-        border-color: color-mix(in srgb, var(--wr-accent) 62%, transparent);
-        background: color-mix(in srgb, var(--wr-accent) var(--wr-tint-on), var(--wr-well-bg));
-        box-shadow: var(--wr-pressed);
         font-weight: 700;
+        background: color-mix(in srgb, var(--c) 18%, var(--wr-l3));
+        box-shadow: inset 2px 2px 5px var(--wr-sh-s), inset -2px -2px 4px var(--wr-hl), inset 0 0 0 1.5px color-mix(in srgb, var(--c) 40%, transparent);
       }
       .dest.active ha-icon {
-        color: var(--wr-heat);
+        color: var(--c);
       }
       .dest .dot {
         position: absolute;
@@ -694,51 +720,19 @@ export class WaermeregiePanel extends LitElement {
         border-radius: 50%;
         background: var(--wr-warn);
       }
-      .content {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-      }
-      .more-log {
-        margin-top: 8px;
-      }
-      @media (max-width: 870px) {
-        .rail {
-          position: fixed;
-          top: auto;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          width: auto;
-          height: auto;
-          overflow: visible;
-          flex-direction: row;
-          gap: 0;
-          padding: 6px 8px;
-          gap: 6px;
-          box-shadow: 0 -6px 14px -6px var(--wr-sh);
-          background: var(--wr-l1);
-          z-index: 6;
+      @media (min-width: 760px) {
+        :host {
+          --wr-rail-h: 68px;
         }
         .dest {
-          flex: 1 1 0;
-          min-width: 0;
-          padding: 6px 2px;
+          flex-direction: row;
+          gap: 12px;
+          min-height: 56px;
+          padding: 0 18px;
+          font-size: 19px;
         }
-        .dest .lab {
-          font-size: 12px;
-          max-width: 100%;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .content {
-          padding-bottom: 88px;
-        }
-        :host {
-          --wr-toast-offset: 72px;
-          --wr-savebar-bottom: 72px;
+        .dest ha-icon {
+          --mdc-icon-size: 30px;
         }
       }
       main {
@@ -853,9 +847,12 @@ export class WaermeregiePanel extends LitElement {
         flex-wrap: wrap;
         align-items: center;
         gap: 8px 16px;
-        padding: 10px 16px;
-        background: var(--wr-card);
-        border-top: 1px solid var(--wr-div);
+        min-height: 56px;
+        padding: 8px 16px;
+        margin: 0 8px;
+        background: var(--wr-l2);
+        border-radius: 14px 14px 0 0;
+        box-shadow: -2px -2px 5px var(--wr-hl), 3px -3px 9px var(--wr-sh);
       }
       .savebar.dirty {
         border-top: 3px solid var(--wr-warn);

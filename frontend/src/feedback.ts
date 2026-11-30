@@ -173,13 +173,27 @@ export class WrFeedback extends LitElement {
     return html`
       ${suggestions.map((s) => this._renderSuggestion(s))}
       <div class="bar">
-        <label class="scope">
+        <div class="scope">
           <span>${t("feedback.title")}</span>
-          <select .value=${this._scope} @change=${(e: Event) => (this._scope = (e.target as HTMLSelectElement).value)}>
-            <option value="">${t("feedback.house")}</option>
-            ${rooms.map((r) => html`<option value=${r.id} ?selected=${this._scope === r.id}>${r.name}</option>`)}
-          </select>
-        </label>
+          ${rooms.length > 8
+            ? html`<select .value=${this._scope} @change=${(e: Event) => (this._scope = (e.target as HTMLSelectElement).value)}>
+                <option value="">${t("feedback.house")}</option>
+                ${rooms.map((r) => html`<option value=${r.id} ?selected=${this._scope === r.id}>${r.name}</option>`)}
+              </select>`
+            : html`<div class="pills" role="radiogroup" aria-label=${t("feedback.title")}>
+                ${[{ id: "", name: t("feedback.house") }, ...rooms].map(
+                  (r) =>
+                    html`<button
+                      class="chip pill ${this._scope === r.id ? "selected auto" : ""}"
+                      role="radio"
+                      aria-checked=${this._scope === r.id ? "true" : "false"}
+                      @click=${() => (this._scope = r.id)}
+                    >
+                      ${r.name}
+                    </button>`,
+                )}
+              </div>`}
+        </div>
         <div class="btns">
           <button class="kachel fb cold" ?disabled=${this._busy} @click=${() => this._give("cold")}>
             <span class="sym"><ha-icon icon="mdi:snowflake"></ha-icon></span><span>${t("feedback.cold")}</span>
@@ -212,10 +226,26 @@ export class WrFeedback extends LitElement {
       .scope {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
         font-size: 14px;
         color: var(--wr-text2);
-        flex: 1 1 150px;
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      /* Räume als Pills (rund, 40 px), waagrecht scrollbar; „Ganzes Haus“ zuerst */
+      .pills {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 4px 2px 8px;
+        scrollbar-width: thin;
+      }
+      .pill {
+        flex: none;
+        min-height: 40px;
+        padding: 0 20px;
+        font-size: 16px;
+        font-weight: 600;
       }
       .btns {
         display: flex;
