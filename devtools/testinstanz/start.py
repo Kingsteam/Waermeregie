@@ -294,9 +294,10 @@ def main() -> None:
     (cfg / "custom_components").mkdir(parents=True, exist_ok=True)
     # Eigene Themes (nur zum Ansehen) liegen in <config>/themes und werden dann geladen.
     themes = (cfg / "themes").is_dir() and any((cfg / "themes").glob("*.yaml"))
-    (cfg / "configuration.yaml").write_text(
-        CONFIG_YAML.replace("frontend:\n", "frontend:\n  themes: !include_dir_merge_named themes\n", 1) if themes else CONFIG_YAML
-    )
+    yaml_text = CONFIG_YAML
+    if themes:
+        yaml_text = yaml_text.replace("frontend:\n", "frontend:\n  themes: !include_dir_merge_named themes\n", 1)
+    (cfg / "configuration.yaml").write_text(yaml_text)
     for name, src in (
         ("waermeregie", REPO / "custom_components" / "waermeregie"),
         ("wr_sim", HIER / "wr_sim"),
