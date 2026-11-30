@@ -647,8 +647,9 @@ export class WaermeregiePanel extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 4px;
-        padding: 8px 4px;
-        border-right: 2px solid var(--wr-div);
+        padding: 10px 6px;
+        background: var(--wr-l1);
+        box-shadow: 4px 0 14px -6px var(--wr-sh);
         position: sticky;
         top: 0;
         height: calc(100vh - var(--header-height, 56px));
@@ -661,8 +662,9 @@ export class WaermeregiePanel extends LitElement {
         background: transparent;
         box-shadow: none;
         padding: 8px 4px;
-        min-height: 56px;
-        font-size: 12px;
+        min-height: 64px;
+        font-weight: 600;
+        font-size: 14px;
         line-height: 1.2;
         text-align: center;
         color: var(--wr-text2);
@@ -674,8 +676,8 @@ export class WaermeregiePanel extends LitElement {
       }
       .dest.active {
         color: var(--wr-text);
-        border-color: var(--wr-accent);
-        background: color-mix(in srgb, var(--wr-accent) 20%, var(--wr-l1));
+        border-color: color-mix(in srgb, var(--wr-accent) 62%, transparent);
+        background: color-mix(in srgb, var(--wr-accent) var(--wr-tint-on), var(--wr-well-bg));
         box-shadow: var(--wr-pressed);
         font-weight: 700;
       }
@@ -712,10 +714,10 @@ export class WaermeregiePanel extends LitElement {
           overflow: visible;
           flex-direction: row;
           gap: 0;
-          padding: 4px;
-          border-right: 0;
-          border-top: 2px solid var(--wr-div);
-          background: var(--wr-bg);
+          padding: 6px 8px;
+          gap: 6px;
+          box-shadow: 0 -6px 14px -6px var(--wr-sh);
+          background: var(--wr-l1);
           z-index: 6;
         }
         .dest {
@@ -730,7 +732,7 @@ export class WaermeregiePanel extends LitElement {
           white-space: nowrap;
         }
         .content {
-          padding-bottom: 72px;
+          padding-bottom: 88px;
         }
         :host {
           --wr-toast-offset: 72px;
@@ -789,8 +791,8 @@ export class WaermeregiePanel extends LitElement {
         border: 1px solid var(--wr-border);
         border-radius: 999px;
         overflow: hidden;
-        background: var(--wr-l1);
-        box-shadow: var(--wr-pressed);
+        background: var(--wr-well-bg);
+        box-shadow: var(--wr-well);
       }
       .seg button {
         flex: 1;

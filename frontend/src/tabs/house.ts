@@ -652,7 +652,7 @@ export class WrHouseEditor extends EditorBase {
       }
       details.sect > summary small {
         color: var(--wr-text2);
-        font-size: 12px;
+        font-size: 14px;
       }
       .cols {
         display: grid;

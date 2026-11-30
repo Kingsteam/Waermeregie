@@ -3,8 +3,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   :host {
     /* Farben und Ebenen: zuerst das Haus-Theme (--hw18-*, GUI-Konzept v2), sonst die Standardwerte
        von Home Assistant, damit die Oberfläche auch mit jedem anderen Theme sauber aussieht. */
-    --wr-heat: var(--hw18-waerme, var(--state-climate-heat-color, var(--orange-color)));
-    --wr-cold: var(--hw18-wasser, var(--state-climate-cool-color, var(--blue-color)));
+    --wr-heat: var(--hw18-waerme, var(--orange-color));
+    --wr-cold: var(--hw18-wasser, var(--blue-color));
     --wr-ok: var(--hw18-ok, var(--success-color));
     --wr-warn: var(--hw18-warn, var(--warning-color));
     --wr-err: var(--hw18-bad, var(--error-color));
@@ -14,23 +14,30 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     --wr-text: var(--hw18-text, var(--primary-text-color));
     --wr-text2: var(--hw18-text-2, var(--secondary-text-color));
     --wr-inactive: var(--hw18-text-3, var(--state-inactive-color, var(--disabled-text-color)));
-    /* Ebenen: l1 Mulde/Hintergrund, l2 Bereich, l3 Element (Knopf, Kachel, Pill) */
-    --wr-l1: var(--hw18-l1, var(--secondary-background-color));
-    --wr-l2: var(--hw18-l2, var(--card-background-color, var(--ha-card-background)));
-    --wr-l3: var(--hw18-l3, var(--card-background-color, var(--ha-card-background)));
-    --wr-card: var(--wr-l2);
-    --wr-bg: var(--hw18-l0, var(--primary-background-color));
-    --wr-bg2: var(--wr-l1);
+    /* Ebenen nach GUI-Konzept v2: well = Mulde (l0), area = Bereichs-Box (l1, überall dieselbe Ebene),
+       el = Element (l3: Knopf, Kachel, Pill). Rückfall ohne Haus-Theme: Farben des aktiven Themes. */
+    --wr-well-bg: var(--hw18-l0, var(--primary-background-color));
+    --wr-l1: var(--hw18-l1, var(--card-background-color, var(--ha-card-background)));
+    --wr-l2: var(--hw18-l2, var(--wr-l1));
+    --wr-l3: var(--hw18-l3, color-mix(in srgb, var(--wr-l1) 62%, var(--secondary-background-color, var(--wr-l1))));
+    --wr-card: var(--wr-l1);
+    --wr-bg: var(--wr-well-bg);
+    --wr-bg2: var(--wr-well-bg);
     --wr-div: var(--hw18-edge, var(--divider-color));
     --wr-border: var(--hw18-edge, var(--ha-card-border-color, var(--divider-color)));
     --wr-radius: 16px;
     --wr-radius-el: 12px;
-    --wr-input-bg: var(--hw18-l0, var(--input-fill-color, var(--secondary-background-color)));
+    --wr-input-bg: var(--wr-well-bg);
     --wr-hover: color-mix(in srgb, var(--wr-text) 6%, transparent);
-    /* Schatten nur mit Haus-Theme; sonst unsichtbar (dann zeichnen die Konturen die Struktur) */
-    --wr-raised: -2px -2px 5px var(--hw18-hl, transparent), 4px 4px 10px var(--hw18-sh, transparent);
-    --wr-raised-s: -1px -1px 3px var(--hw18-hl, transparent), 2px 2px 5px var(--hw18-sh-s, transparent);
-    --wr-pressed: inset 3px 3px 7px var(--hw18-sh, transparent), inset -2px -2px 4px var(--hw18-hl, transparent);
+    --wr-hl: var(--hw18-hl, color-mix(in srgb, var(--primary-background-color) 70%, transparent));
+    --wr-sh: var(--hw18-sh, color-mix(in srgb, var(--primary-text-color) 30%, transparent));
+    --wr-sh-s: var(--hw18-sh-s, color-mix(in srgb, var(--primary-text-color) 20%, transparent));
+    --wr-tint-off: var(--hw18-tint-off, 6%);
+    --wr-tint-on: var(--hw18-tint-on, 30%);
+    --wr-raised: var(--hw18-raised, -2px -2px 5px var(--wr-hl), 4px 4px 10px var(--wr-sh));
+    --wr-raised-s: var(--hw18-raised-s, -1px -1px 3px var(--wr-hl), 2px 2px 5px var(--wr-sh-s));
+    --wr-pressed: var(--hw18-pressed, inset 3px 3px 7px var(--wr-sh), inset -2px -2px 4px var(--wr-hl));
+    --wr-well: var(--hw18-well, inset 2px 2px 6px var(--wr-sh-s), inset -2px -2px 4px var(--wr-hl));
     color: var(--wr-text);
     font-family: var(--paper-font-body1_-_font-family, var(--ha-font-family-body, Roboto, system-ui, sans-serif));
     font-size: 14px;
@@ -46,11 +53,17 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     font-weight: 500;
   }
   h2 {
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
   }
+  /* Überschrift eines Bereichs: 22 px fett, Leiste in der Gruppenfarbe (16 %) auf der Bereichsfläche */
   h3 {
-    font-size: 16px;
+    font-size: 22px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: var(--wr-radius-el);
+    background: color-mix(in srgb, var(--wr-heat) 16%, var(--wr-l1));
+    box-shadow: var(--wr-raised-s);
   }
   h4 {
     font-size: 14px;
@@ -68,7 +81,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     color: var(--wr-text2);
   }
   .hint {
-    font-size: 12px;
+    font-size: 14px;
     margin: 2px 0 6px;
   }
   .row {
@@ -129,6 +142,57 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     background: var(--wr-err);
     color: var(--hw18-on-solid, var(--text-primary-color));
   }
+  /* Knopf-Kachel (Vorlage „Licht / Eingang / Heizung“): 88 px, Symbol in 56-px-Kreis links, Name 18 px/600.
+     aus = Hauch der Gruppenfarbe (--c), an/gewählt = eingedrückt, kräftig getönt, Rand 2 px in Gruppenfarbe */
+  button.kachel {
+    --c: var(--wr-text2);
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 14px;
+    min-height: 88px;
+    padding: 10px 16px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+    border: 1px solid var(--wr-border);
+    background: color-mix(in srgb, var(--c) var(--wr-tint-off), var(--wr-l3));
+  }
+  button.kachel .sym {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 50%;
+    color: color-mix(in srgb, var(--c) 60%, var(--wr-text2));
+    background: color-mix(in srgb, var(--c) 10%, transparent);
+  }
+  button.kachel .sym ha-icon {
+    --mdc-icon-size: 32px;
+  }
+  button.kachel small {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--wr-text2);
+  }
+  button.kachel:hover:not([disabled]) {
+    background: color-mix(in srgb, var(--c) calc(var(--wr-tint-off) + 4%), var(--wr-l3));
+  }
+  button.kachel.on,
+  button.kachel:active:not([disabled]) {
+    background: color-mix(in srgb, var(--c) var(--wr-tint-on), var(--wr-l1));
+    border: 2px solid color-mix(in srgb, var(--c) 62%, transparent);
+    box-shadow: var(--wr-pressed);
+  }
+  button.kachel.on .sym {
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 36%, transparent);
+  }
+  button.kachel.on small {
+    color: var(--wr-text);
+  }
   /* Symbol- und Textknöpfe liegen flach auf der Fläche */
   button.icon,
   button.text {
@@ -160,17 +224,17 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   select {
     font: inherit;
     color: var(--wr-text);
-    background: var(--wr-input-bg);
+    background: var(--wr-well-bg);
     border: 1px solid var(--wr-border);
     border-radius: var(--wr-radius-el);
-    box-shadow: var(--wr-pressed);
+    box-shadow: var(--wr-well);
     padding: 7px 10px;
     min-height: 44px;
     width: 100%;
     min-width: 0;
   }
   select option {
-    background: var(--wr-l2);
+    background: var(--wr-l1);
     color: var(--wr-text);
   }
   input[type="number"] {
@@ -213,7 +277,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: 14px;
     border-radius: 999px;
     padding: 1px 8px;
     background: var(--wr-bg2);
@@ -269,7 +333,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .error-text {
     color: var(--wr-err);
-    font-size: 12px;
+    font-size: 14px;
   }
   .confirm {
     border: 2px solid var(--wr-err);
@@ -347,8 +411,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     height: 24px;
     border-radius: var(--wr-radius-el);
     overflow: hidden;
-    background: var(--wr-l1);
-    box-shadow: var(--wr-pressed);
+    background: var(--wr-well-bg);
+    box-shadow: var(--wr-well);
   }
   .timeline .seg {
     position: absolute;
@@ -358,7 +422,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .timeline .seg span {
     color: var(--wr-text);
-    font-size: 11px;
+    font-size: 14px;
     padding: 0 4px;
     white-space: nowrap;
     overflow: hidden;
@@ -376,7 +440,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .timeline-scale {
     display: flex;
     justify-content: space-between;
-    font-size: 10px;
+    font-size: 14px;
     color: var(--wr-text2);
     margin-top: 2px;
   }
@@ -384,7 +448,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     display: flex;
     flex-wrap: wrap;
     gap: 4px 12px;
-    font-size: 12px;
+    font-size: 14px;
     margin-top: 6px;
   }
   .legend i {
@@ -449,17 +513,17 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     </div>
   </div>`:F}function it(e,t){let n=[...e?.alerts??[]],r=e?.stove,i=(...e)=>n.some(t=>e.includes(t.kind));return r?.error&&!i(`error`,`stove_error`)&&n.unshift({kind:`stove_error`,message:t(`stove.error`)}),r?.overheat&&!i(`overheat`)&&n.unshift({kind:`overheat`,message:t(`stove.overheat`)}),r?.chrono_warning&&!i(`chrono`,`chrono_warning`)&&n.push({kind:`chrono`,message:t(`stove.chrono_warning`)}),r?.eco_warning&&!i(`eco`,`eco_warning`)&&n.push({kind:`eco`,message:t(`stove.eco_warning`)}),n}function at(e){let t=e?.overrides;return t&&!!(t.scene||t.pause_until||t.boost)||e?.scene?.source===`override`}function ot(e){let t=e?.overrides?.boost;return t?typeof t==`number`?t:typeof t==`object`&&t&&typeof t.delta==`number`?t.delta:1:null}var st,ct=[60,90,120,180],lt=[60,120,240],ut=class extends H{constructor(){super(),this.status=null,this.config=null,this.lang=`de`,this.compact=!1,this._dialog=null,this._arrive=``,this._busy=!1,this._error=null}get _t(){return Q(this.lang)}get _isAdmin(){return this.hass?.user?.is_admin!==!1}updated(e){if(e.has(`_dialog`)){let e=this.renderRoot.querySelector(`dialog`);if(e&&this._dialog&&!e.open)try{e.showModal()}catch{e.setAttribute(`open`,``)}}}_open(e){this._error=null,e===`warmup`&&(this._arrive=Xe(this.status?.now)),this._dialog=e}_close(){let e=this.renderRoot.querySelector(`dialog`);e?.open&&e.close(),this._dialog=null}async _run(e,t=!0){this._busy=!0,this._error=null;try{let n=await e();n&&typeof n==`object`&&`mode`in n&&this.dispatchEvent(new CustomEvent(`wr-status`,{detail:n,bubbles:!0,composed:!0})),t&&this._close()}catch(e){this._error=X(e)||this._t(`error`)}finally{this._busy=!1}}_warmup(e){return this._run(()=>Ee(this.hass,e))}render(){let e=this._t,t=this.status,n=!this._isAdmin||this._busy||!t,r=this._isAdmin?``:e(`not_admin`),i=t?.scene,a=this.config?.scenes.find(e=>e.id===i?.id),o=$e(t,e),s=t?.overrides?.pause_until??null,c=ot(t),l=i?.source===`override`;return M`
       <div class="main ${this.compact?`compact`:``}">
-        <button class="big heat ${o?`on`:``}" ?disabled=${n} title=${r} @click=${()=>this._open(`warmup`)}>
-          <ha-icon icon="mdi:home-thermometer-outline"></ha-icon><span>${e(`warmup.button`)}</span>
+        <button class="kachel heat ${o?`on`:``}" ?disabled=${n} title=${r} @click=${()=>this._open(`warmup`)}>
+          <span class="sym"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon></span><span>${e(`warmup.button`)}</span>
         </button>
-        <button class="big" ?disabled=${n} title=${r} @click=${()=>this._open(`scene`)}>
-          <ha-icon icon=${l?a?.icon||`mdi:palette-outline`:`mdi:calendar-clock`}></ha-icon>
+        <button class="kachel scene ${l?`on`:``}" ?disabled=${n} title=${r} @click=${()=>this._open(`scene`)}>
+          <span class="sym"><ha-icon icon=${l?a?.icon||`mdi:palette-outline`:`mdi:calendar-clock`}></ha-icon></span>
           <span class="two"
             ><span>${i?.name??e(`scene.title`)}</span><small>${l&&i?.until?e(`scene.override_until`,{time:J(i.until)}):e(`scene.auto`)}</small></span
           >
         </button>
-        <button class="big ${s?`on`:``}" ?disabled=${n} title=${r} @click=${()=>this._open(`pause`)}>
-          <ha-icon icon=${s?`mdi:pause-circle`:`mdi:pause`}></ha-icon><span>${e(`pause.button`)}</span>
+        <button class="kachel pause ${s?`on`:``}" ?disabled=${n} title=${r} @click=${()=>this._open(`pause`)}>
+          <span class="sym"><ha-icon icon=${s?`mdi:pause-circle`:`mdi:pause`}></ha-icon></span><span>${e(`pause.button`)}</span>
         </button>
       </div>
       ${o||s||c?M`<div class="active">
@@ -577,36 +641,24 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       }
       .main {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 12px;
       }
-      button.big {
-        flex-direction: column;
-        justify-content: center;
-        gap: 4px;
-        min-height: 64px;
-        border-radius: var(--wr-radius-el);
-        padding: 8px 6px;
-        text-align: center;
-        font-weight: 700;
-        line-height: 1.2;
+      button.kachel.heat {
+        --c: var(--wr-heat);
       }
-      button.big ha-icon {
-        --mdc-icon-size: 24px;
+      button.kachel.scene {
+        --c: var(--wr-accent);
       }
-      button.big.heat {
-        color: var(--wr-heat);
+      button.kachel.pause {
+        --c: var(--wr-cold);
       }
-      button.big.on {
-        background: color-mix(in srgb, var(--wr-heat) 16%, transparent);
-        border-color: var(--wr-heat);
+      .compact button.kachel {
+        min-height: 72px;
       }
-      .compact button.big {
-        min-height: 52px;
-        font-size: 13px;
-      }
-      .compact button.big ha-icon {
-        --mdc-icon-size: 20px;
+      .compact button.kachel .sym {
+        width: 48px;
+        height: 48px;
       }
       .two {
         display: flex;
@@ -623,7 +675,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       .two small {
         font-weight: 400;
         color: var(--wr-text2);
-        font-size: 11px;
+        font-size: 14px;
       }
       .active {
         display: flex;
@@ -635,10 +687,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 13px;
+        font-size: 14px;
         border-radius: 999px;
         padding: 2px 2px 2px 10px;
-        background: var(--wr-l1);
+        background: var(--wr-l3);
+        box-shadow: var(--wr-raised-s);
       }
       .pill.heat {
         background: color-mix(in srgb, var(--wr-heat) 18%, transparent);
@@ -666,7 +719,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         background: color-mix(in srgb, var(--wr-bg) 72%, transparent);
       }
       .sheet {
-        background: var(--wr-l2);
+        background: var(--wr-l1);
         border: 1px solid var(--wr-border);
         border-radius: var(--wr-radius);
         padding: 16px;
@@ -735,7 +788,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       }
       .list .item small {
         color: var(--wr-text2);
-        font-size: 12px;
+        font-size: 14px;
       }
       .list .item.sel {
         background: color-mix(in srgb, var(--wr-heat) 16%, transparent);
@@ -743,7 +796,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       }
       .error-text {
         margin-top: 8px;
-        font-size: 13px;
+        font-size: 14px;
       }
     `];function dt(){let e=window.customElements;e.get(`wr-controls`)||e.define(`wr-controls`,ut)}var ft;function pt(e,t){if(e.type===`ai_rule`)return null;if(e.type===`ai_change`&&typeof e.to==`number`){let n=Number(t.replace(`,`,`.`).trim());return t.trim()!==``&&Number.isFinite(n)&&n>=(e.min??-1/0)&&n<=(e.max??1/0)?n:null}if(e.type===`slot_earlier`||e.type===`ai_change`){let e=Le(t);return Ie(e)===null?null:e}let n=Number(t.replace(`,`,`.`).trim());return t.trim()!==``&&Number.isFinite(n)&&n>=5&&n<=28?Math.round(n*2)/2:null}var mt=class extends H{constructor(){super(),this.status=null,this.lang=`de`,this.only=null,this.locked=!1,this._scope=``,this._busy=!1,this._note=null,this._error=null,this._edit=null,this._editValue=``}get _t(){return Q(this.lang)}get _isAdmin(){return this.hass?.user?.is_admin!==!1}async _run(e,t,n=!1){this._busy=!0,this._error=null,this._note=null;try{let r=await e();this._note=t,this._edit=null,this.dispatchEvent(new CustomEvent(`wr-status`,{detail:r,bubbles:!0,composed:!0})),n&&this.dispatchEvent(new CustomEvent(`wr-reload`,{bubbles:!0,composed:!0}))}catch(e){this._error=X(e)}finally{this._busy=!1}}_give(e){let t=this._t,n=this._scope||null,r=n?`feedback.done_room_${e}`:`feedback.done_house_${e}`;this._run(()=>De(this.hass,e,n),t(r))}_startEdit(e){this._edit=e.id,this._editValue=typeof e.to==`number`?K(e.to,this.lang,1):String(e.to??``)}_renderSuggestion(e){let t=this._t,n=this._edit===e.id,r=n?pt(e,this._editValue):null,i=e.type===`ai_change`||e.type===`ai_rule`,a=e.type===`slot_earlier`||e.type===`ai_change`&&typeof e.to==`string`,o=t(i?`feedback.accepted_ai`:`feedback.accepted`);return M`<div class="sugg" role="group" aria-label=${t(`feedback.suggestion`)}>
       <ha-icon icon=${i?`mdi:creation-outline`:`mdi:lightbulb-on-outline`}></ha-icon>
@@ -817,7 +870,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         display: flex;
         flex-direction: column;
         gap: 4px;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
         flex: 1 1 150px;
       }
@@ -853,7 +906,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       }
       .hint {
         margin-top: 8px;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
       }
       .hint.err {
@@ -877,7 +930,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         min-width: 0;
       }
       .slabel {
-        font-size: 12px;
+        font-size: 14px;
         color: var(--wr-text2);
         margin-bottom: 2px;
       }
@@ -892,7 +945,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         display: flex;
         flex-direction: column;
         gap: 4px;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
       }
       .row input {
@@ -905,8 +958,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       <div class="wrap">
         <div class="title">${this._config.title||e(t?`fbcard.title_room`:`fbcard.title_house`)}</div>
         <div class="btns">
-          ${vt.map(({kind:t,icon:n})=>M`<button class="fb ${t} ${this._done===t?`on`:``}" ?disabled=${this._busy} @click=${()=>void this._give(t)}>
-                <ha-icon icon=${n}></ha-icon><span>${e(`feedback.${t}`)}</span>
+          ${vt.map(({kind:t,icon:n})=>M`<button class="kachel fb ${t} ${this._done===t?`on`:``}" ?disabled=${this._busy} @click=${()=>void this._give(t)}>
+                <span class="sym"><ha-icon icon=${n}></ha-icon></span><span>${e(`feedback.${t}`)}</span>
               </button>`)}
         </div>
         ${n?M`<div class="toast inline" role="status"><ha-icon icon="mdi:check"></ha-icon>${n}</div>`:F}
@@ -938,38 +991,20 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         gap: 10px;
         flex: 1;
       }
-      .btns {
-        gap: 12px;
-      }
-      /* Knopf-Kachel nach GUI-Konzept v2: Ebene 3, erhaben, Radius 12, Symbol links groß */
+      /* Knopf-Kachel: Maße und Zustände kommen aus baseStyles (button.kachel) */
       .fb {
         flex: 1 1 0;
         min-width: 0;
-        min-height: 64px;
-        flex-direction: row;
-        justify-content: flex-start;
-        gap: 12px;
-        padding: 8px 14px;
-        font-size: 18px;
-        font-weight: 700;
         white-space: nowrap;
       }
-      .fb ha-icon {
-        --mdc-icon-size: 32px;
-        flex: none;
+      .fb.cold {
+        --c: var(--wr-cold);
       }
-      .fb.cold ha-icon {
-        color: var(--wr-cold);
+      .fb.ok {
+        --c: var(--wr-ok);
       }
-      .fb.ok ha-icon {
-        color: var(--wr-ok);
-      }
-      .fb.warm ha-icon {
-        color: var(--wr-heat);
-      }
-      .fb.on {
-        background: color-mix(in srgb, var(--wr-l3) 42%, var(--wr-l1));
-        box-shadow: var(--wr-pressed);
+      .fb.warm {
+        --c: var(--wr-heat);
       }
       .toast {
         margin-top: 0;
@@ -1128,7 +1163,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .trend .ylabels span,
   .trend .xlabels span {
     position: absolute;
-    font-size: 11px;
+    font-size: 14px;
     color: var(--wr-text2);
     line-height: 1;
     pointer-events: none;
@@ -1145,7 +1180,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     display: flex;
     flex-wrap: wrap;
     gap: 4px 14px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--wr-text2);
     margin-top: 4px;
   }
@@ -1272,7 +1307,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .hero-label {
     color: var(--wr-text2);
-    font-size: 13px;
+    font-size: 14px;
   }
   .hero-temp {
     font-size: 44px;
@@ -1305,7 +1340,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     padding: 8px 12px;
     border-radius: var(--wr-radius-el);
     background: color-mix(in srgb, var(--wr-warn) 14%, transparent);
-    font-size: 13px;
+    font-size: 14px;
   }
   .alert-strip .as ha-icon {
     color: var(--wr-warn);
@@ -1343,15 +1378,15 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wr-text2);
   }
   .pellet-mini .bar {
     flex: 1;
     height: 8px;
     border-radius: 8px;
-    background: var(--wr-input-bg);
-    box-shadow: var(--wr-pressed);
+    background: var(--wr-well-bg);
+    box-shadow: var(--wr-well);
     overflow: hidden;
     min-width: 40px;
   }
@@ -1362,7 +1397,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .pellet-mini .mini-refill {
     flex: none;
-    font-size: 13px;
+    font-size: 14px;
     padding: 4px 10px;
     min-height: var(--wr-touch, 44px);
   }
@@ -1402,7 +1437,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     border-left-color: var(--wr-ok);
   }
   .tname {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wr-text2);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1423,7 +1458,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--wr-text2);
     min-height: 18px;
   }

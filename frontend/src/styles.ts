@@ -8,8 +8,8 @@ export const baseStyles = css`
   :host {
     /* Farben und Ebenen: zuerst das Haus-Theme (--hw18-*, GUI-Konzept v2), sonst die Standardwerte
        von Home Assistant, damit die Oberfläche auch mit jedem anderen Theme sauber aussieht. */
-    --wr-heat: var(--hw18-waerme, var(--state-climate-heat-color, var(--orange-color)));
-    --wr-cold: var(--hw18-wasser, var(--state-climate-cool-color, var(--blue-color)));
+    --wr-heat: var(--hw18-waerme, var(--orange-color));
+    --wr-cold: var(--hw18-wasser, var(--blue-color));
     --wr-ok: var(--hw18-ok, var(--success-color));
     --wr-warn: var(--hw18-warn, var(--warning-color));
     --wr-err: var(--hw18-bad, var(--error-color));
@@ -19,23 +19,30 @@ export const baseStyles = css`
     --wr-text: var(--hw18-text, var(--primary-text-color));
     --wr-text2: var(--hw18-text-2, var(--secondary-text-color));
     --wr-inactive: var(--hw18-text-3, var(--state-inactive-color, var(--disabled-text-color)));
-    /* Ebenen: l1 Mulde/Hintergrund, l2 Bereich, l3 Element (Knopf, Kachel, Pill) */
-    --wr-l1: var(--hw18-l1, var(--secondary-background-color));
-    --wr-l2: var(--hw18-l2, var(--card-background-color, var(--ha-card-background)));
-    --wr-l3: var(--hw18-l3, var(--card-background-color, var(--ha-card-background)));
-    --wr-card: var(--wr-l2);
-    --wr-bg: var(--hw18-l0, var(--primary-background-color));
-    --wr-bg2: var(--wr-l1);
+    /* Ebenen nach GUI-Konzept v2: well = Mulde (l0), area = Bereichs-Box (l1, überall dieselbe Ebene),
+       el = Element (l3: Knopf, Kachel, Pill). Rückfall ohne Haus-Theme: Farben des aktiven Themes. */
+    --wr-well-bg: var(--hw18-l0, var(--primary-background-color));
+    --wr-l1: var(--hw18-l1, var(--card-background-color, var(--ha-card-background)));
+    --wr-l2: var(--hw18-l2, var(--wr-l1));
+    --wr-l3: var(--hw18-l3, color-mix(in srgb, var(--wr-l1) 62%, var(--secondary-background-color, var(--wr-l1))));
+    --wr-card: var(--wr-l1);
+    --wr-bg: var(--wr-well-bg);
+    --wr-bg2: var(--wr-well-bg);
     --wr-div: var(--hw18-edge, var(--divider-color));
     --wr-border: var(--hw18-edge, var(--ha-card-border-color, var(--divider-color)));
     --wr-radius: 16px;
     --wr-radius-el: 12px;
-    --wr-input-bg: var(--hw18-l0, var(--input-fill-color, var(--secondary-background-color)));
+    --wr-input-bg: var(--wr-well-bg);
     --wr-hover: color-mix(in srgb, var(--wr-text) 6%, transparent);
-    /* Schatten nur mit Haus-Theme; sonst unsichtbar (dann zeichnen die Konturen die Struktur) */
-    --wr-raised: -2px -2px 5px var(--hw18-hl, transparent), 4px 4px 10px var(--hw18-sh, transparent);
-    --wr-raised-s: -1px -1px 3px var(--hw18-hl, transparent), 2px 2px 5px var(--hw18-sh-s, transparent);
-    --wr-pressed: inset 3px 3px 7px var(--hw18-sh, transparent), inset -2px -2px 4px var(--hw18-hl, transparent);
+    --wr-hl: var(--hw18-hl, color-mix(in srgb, var(--primary-background-color) 70%, transparent));
+    --wr-sh: var(--hw18-sh, color-mix(in srgb, var(--primary-text-color) 30%, transparent));
+    --wr-sh-s: var(--hw18-sh-s, color-mix(in srgb, var(--primary-text-color) 20%, transparent));
+    --wr-tint-off: var(--hw18-tint-off, 6%);
+    --wr-tint-on: var(--hw18-tint-on, 30%);
+    --wr-raised: var(--hw18-raised, -2px -2px 5px var(--wr-hl), 4px 4px 10px var(--wr-sh));
+    --wr-raised-s: var(--hw18-raised-s, -1px -1px 3px var(--wr-hl), 2px 2px 5px var(--wr-sh-s));
+    --wr-pressed: var(--hw18-pressed, inset 3px 3px 7px var(--wr-sh), inset -2px -2px 4px var(--wr-hl));
+    --wr-well: var(--hw18-well, inset 2px 2px 6px var(--wr-sh-s), inset -2px -2px 4px var(--wr-hl));
     color: var(--wr-text);
     font-family: var(--paper-font-body1_-_font-family, var(--ha-font-family-body, Roboto, system-ui, sans-serif));
     font-size: 14px;
@@ -51,11 +58,17 @@ export const baseStyles = css`
     font-weight: 500;
   }
   h2 {
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
   }
+  /* Überschrift eines Bereichs: 22 px fett, Leiste in der Gruppenfarbe (16 %) auf der Bereichsfläche */
   h3 {
-    font-size: 16px;
+    font-size: 22px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: var(--wr-radius-el);
+    background: color-mix(in srgb, var(--wr-heat) 16%, var(--wr-l1));
+    box-shadow: var(--wr-raised-s);
   }
   h4 {
     font-size: 14px;
@@ -73,7 +86,7 @@ export const baseStyles = css`
     color: var(--wr-text2);
   }
   .hint {
-    font-size: 12px;
+    font-size: 14px;
     margin: 2px 0 6px;
   }
   .row {
@@ -134,6 +147,57 @@ export const baseStyles = css`
     background: var(--wr-err);
     color: var(--hw18-on-solid, var(--text-primary-color));
   }
+  /* Knopf-Kachel (Vorlage „Licht / Eingang / Heizung“): 88 px, Symbol in 56-px-Kreis links, Name 18 px/600.
+     aus = Hauch der Gruppenfarbe (--c), an/gewählt = eingedrückt, kräftig getönt, Rand 2 px in Gruppenfarbe */
+  button.kachel {
+    --c: var(--wr-text2);
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 14px;
+    min-height: 88px;
+    padding: 10px 16px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+    border: 1px solid var(--wr-border);
+    background: color-mix(in srgb, var(--c) var(--wr-tint-off), var(--wr-l3));
+  }
+  button.kachel .sym {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 50%;
+    color: color-mix(in srgb, var(--c) 60%, var(--wr-text2));
+    background: color-mix(in srgb, var(--c) 10%, transparent);
+  }
+  button.kachel .sym ha-icon {
+    --mdc-icon-size: 32px;
+  }
+  button.kachel small {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--wr-text2);
+  }
+  button.kachel:hover:not([disabled]) {
+    background: color-mix(in srgb, var(--c) calc(var(--wr-tint-off) + 4%), var(--wr-l3));
+  }
+  button.kachel.on,
+  button.kachel:active:not([disabled]) {
+    background: color-mix(in srgb, var(--c) var(--wr-tint-on), var(--wr-l1));
+    border: 2px solid color-mix(in srgb, var(--c) 62%, transparent);
+    box-shadow: var(--wr-pressed);
+  }
+  button.kachel.on .sym {
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 36%, transparent);
+  }
+  button.kachel.on small {
+    color: var(--wr-text);
+  }
   /* Symbol- und Textknöpfe liegen flach auf der Fläche */
   button.icon,
   button.text {
@@ -165,17 +229,17 @@ export const baseStyles = css`
   select {
     font: inherit;
     color: var(--wr-text);
-    background: var(--wr-input-bg);
+    background: var(--wr-well-bg);
     border: 1px solid var(--wr-border);
     border-radius: var(--wr-radius-el);
-    box-shadow: var(--wr-pressed);
+    box-shadow: var(--wr-well);
     padding: 7px 10px;
     min-height: 44px;
     width: 100%;
     min-width: 0;
   }
   select option {
-    background: var(--wr-l2);
+    background: var(--wr-l1);
     color: var(--wr-text);
   }
   input[type="number"] {
@@ -218,7 +282,7 @@ export const baseStyles = css`
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: 14px;
     border-radius: 999px;
     padding: 1px 8px;
     background: var(--wr-bg2);
@@ -274,7 +338,7 @@ export const baseStyles = css`
   }
   .error-text {
     color: var(--wr-err);
-    font-size: 12px;
+    font-size: 14px;
   }
   .confirm {
     border: 2px solid var(--wr-err);
@@ -352,8 +416,8 @@ export const baseStyles = css`
     height: 24px;
     border-radius: var(--wr-radius-el);
     overflow: hidden;
-    background: var(--wr-l1);
-    box-shadow: var(--wr-pressed);
+    background: var(--wr-well-bg);
+    box-shadow: var(--wr-well);
   }
   .timeline .seg {
     position: absolute;
@@ -363,7 +427,7 @@ export const baseStyles = css`
   }
   .timeline .seg span {
     color: var(--wr-text);
-    font-size: 11px;
+    font-size: 14px;
     padding: 0 4px;
     white-space: nowrap;
     overflow: hidden;
@@ -381,7 +445,7 @@ export const baseStyles = css`
   .timeline-scale {
     display: flex;
     justify-content: space-between;
-    font-size: 10px;
+    font-size: 14px;
     color: var(--wr-text2);
     margin-top: 2px;
   }
@@ -389,7 +453,7 @@ export const baseStyles = css`
     display: flex;
     flex-wrap: wrap;
     gap: 4px 12px;
-    font-size: 12px;
+    font-size: 14px;
     margin-top: 6px;
   }
   .legend i {

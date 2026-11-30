@@ -195,7 +195,7 @@ export const chartStyles = css`
   .trend .ylabels span,
   .trend .xlabels span {
     position: absolute;
-    font-size: 11px;
+    font-size: 14px;
     color: var(--wr-text2);
     line-height: 1;
     pointer-events: none;
@@ -212,7 +212,7 @@ export const chartStyles = css`
     display: flex;
     flex-wrap: wrap;
     gap: 4px 14px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--wr-text2);
     margin-top: 4px;
   }

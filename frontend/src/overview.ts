@@ -226,7 +226,7 @@ export const overviewStyles = css`
   }
   .hero-label {
     color: var(--wr-text2);
-    font-size: 13px;
+    font-size: 14px;
   }
   .hero-temp {
     font-size: 44px;
@@ -259,7 +259,7 @@ export const overviewStyles = css`
     padding: 8px 12px;
     border-radius: var(--wr-radius-el);
     background: color-mix(in srgb, var(--wr-warn) 14%, transparent);
-    font-size: 13px;
+    font-size: 14px;
   }
   .alert-strip .as ha-icon {
     color: var(--wr-warn);
@@ -297,15 +297,15 @@ export const overviewStyles = css`
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wr-text2);
   }
   .pellet-mini .bar {
     flex: 1;
     height: 8px;
     border-radius: 8px;
-    background: var(--wr-input-bg);
-    box-shadow: var(--wr-pressed);
+    background: var(--wr-well-bg);
+    box-shadow: var(--wr-well);
     overflow: hidden;
     min-width: 40px;
   }
@@ -316,7 +316,7 @@ export const overviewStyles = css`
   }
   .pellet-mini .mini-refill {
     flex: none;
-    font-size: 13px;
+    font-size: 14px;
     padding: 4px 10px;
     min-height: var(--wr-touch, 44px);
   }
@@ -356,7 +356,7 @@ export const overviewStyles = css`
     border-left-color: var(--wr-ok);
   }
   .tname {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wr-text2);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -377,7 +377,7 @@ export const overviewStyles = css`
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--wr-text2);
     min-height: 18px;
   }

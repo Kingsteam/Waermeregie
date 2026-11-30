@@ -622,7 +622,7 @@ export class WrRulesEditor extends EditorBase {
         max-height: 320px;
         overflow: auto;
         padding: 10px;
-        font-size: 12px;
+        font-size: 14px;
         border: 2px solid var(--wr-border);
         border-radius: var(--wr-radius);
         white-space: pre-wrap;
@@ -670,7 +670,7 @@ export class WrRulesEditor extends EditorBase {
         margin-left: 6px;
         padding: 1px 8px;
         min-height: 0;
-        font-size: 12px;
+        font-size: 14px;
         border-style: dashed;
         color: var(--wr-text2);
       }
@@ -681,7 +681,7 @@ export class WrRulesEditor extends EditorBase {
         color: var(--wr-text);
       }
       .lb {
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
         margin-left: 4px;
         white-space: normal;
@@ -750,7 +750,7 @@ export class WrRulesEditor extends EditorBase {
       }
       .warn {
         color: var(--wr-warn);
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.4;
         margin-top: 4px;
       }
@@ -759,7 +759,7 @@ export class WrRulesEditor extends EditorBase {
         flex-wrap: wrap;
         gap: 4px 8px;
         align-items: center;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
       }
       .pill {

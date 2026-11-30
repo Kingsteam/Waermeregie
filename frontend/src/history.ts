@@ -216,14 +216,14 @@ export class WrHistory extends LitElement {
     }
     h4 {
       margin: 0 0 6px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 500;
       color: var(--wr-text2);
     }
     .muted,
     .note {
       color: var(--wr-text2);
-      font-size: 13px;
+      font-size: 14px;
       margin: 4px 0;
     }
     .plot {
@@ -299,7 +299,7 @@ export class WrHistory extends LitElement {
     .ylabels span,
     .xlabels span {
       position: absolute;
-      font-size: 11px;
+      font-size: 14px;
       color: var(--wr-text2);
       line-height: 1;
       pointer-events: none;
@@ -323,7 +323,7 @@ export class WrHistory extends LitElement {
     }
     .chip {
       font: inherit;
-      font-size: 12px;
+      font-size: 14px;
       color: var(--wr-text);
       background: var(--wr-l3);
       box-shadow: var(--wr-raised-s);
@@ -348,7 +348,7 @@ export class WrHistory extends LitElement {
       display: flex;
       flex-wrap: wrap;
       gap: 4px 14px;
-      font-size: 12px;
+      font-size: 14px;
       color: var(--wr-text2);
       margin-top: 6px;
     }
@@ -381,7 +381,7 @@ export class WrHistory extends LitElement {
       border: 1px solid var(--wr-border);
       background: var(--wr-l3);
       color: var(--wr-text);
-      font-size: 12px;
+      font-size: 14px;
       box-shadow: 0 2px 8px color-mix(in srgb, var(--wr-text) 18%, transparent);
       pointer-events: none;
     }

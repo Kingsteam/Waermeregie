@@ -213,7 +213,7 @@ export class WrFeedback extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 4px;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
         flex: 1 1 150px;
       }
@@ -249,7 +249,7 @@ export class WrFeedback extends LitElement {
       }
       .hint {
         margin-top: 8px;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
       }
       .hint.err {
@@ -273,7 +273,7 @@ export class WrFeedback extends LitElement {
         min-width: 0;
       }
       .slabel {
-        font-size: 12px;
+        font-size: 14px;
         color: var(--wr-text2);
         margin-bottom: 2px;
       }
@@ -288,7 +288,7 @@ export class WrFeedback extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 4px;
-        font-size: 13px;
+        font-size: 14px;
         color: var(--wr-text2);
       }
       .row input {
