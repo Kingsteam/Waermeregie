@@ -726,6 +726,7 @@ export class WaermeregiePanel extends LitElement {
           padding: 6px 2px;
         }
         .dest .lab {
+          font-size: 12px;
           max-width: 100%;
           overflow: hidden;
           text-overflow: ellipsis;

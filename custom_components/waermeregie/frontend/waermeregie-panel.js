@@ -1124,14 +1124,14 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           </select>
         </label>
         <div class="btns">
-          <button class="fb cold" ?disabled=${this._busy} @click=${()=>this._give(`cold`)}>
-            <ha-icon icon="mdi:snowflake"></ha-icon><span>${e(`feedback.cold`)}</span>
+          <button class="kachel fb cold" ?disabled=${this._busy} @click=${()=>this._give(`cold`)}>
+            <span class="sym"><ha-icon icon="mdi:snowflake"></ha-icon></span><span>${e(`feedback.cold`)}</span>
           </button>
-          <button class="fb ok" ?disabled=${this._busy} @click=${()=>this._give(`ok`)}>
-            <ha-icon icon="mdi:check"></ha-icon><span>${e(`feedback.ok`)}</span>
+          <button class="kachel fb ok" ?disabled=${this._busy} @click=${()=>this._give(`ok`)}>
+            <span class="sym"><ha-icon icon="mdi:check"></ha-icon></span><span>${e(`feedback.ok`)}</span>
           </button>
-          <button class="fb warm" ?disabled=${this._busy} @click=${()=>this._give(`warm`)}>
-            <ha-icon icon="mdi:white-balance-sunny"></ha-icon><span>${e(`feedback.warm`)}</span>
+          <button class="kachel fb warm" ?disabled=${this._busy} @click=${()=>this._give(`warm`)}>
+            <span class="sym"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></span><span>${e(`feedback.warm`)}</span>
           </button>
         </div>
       </div>
@@ -1162,28 +1162,18 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         flex: 3 1 270px;
       }
       .fb {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        min-height: var(--wr-touch, 44px);
         flex: 1 1 0;
         min-width: 0;
-        padding-left: 6px;
-        padding-right: 6px;
-        justify-content: center;
         white-space: nowrap;
       }
-      .fb ha-icon {
-        --mdc-icon-size: 18px;
+      .fb.cold {
+        --c: var(--wr-cold);
       }
-      .fb.cold ha-icon {
-        color: var(--wr-cold);
+      .fb.ok {
+        --c: var(--wr-ok);
       }
-      .fb.ok ha-icon {
-        color: var(--wr-ok);
-      }
-      .fb.warm ha-icon {
-        color: var(--wr-heat);
+      .fb.warm {
+        --c: var(--wr-heat);
       }
       .hint {
         margin-top: 8px;
@@ -3632,6 +3622,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           padding: 6px 2px;
         }
         .dest .lab {
+          font-size: 12px;
           max-width: 100%;
           overflow: hidden;
           text-overflow: ellipsis;
