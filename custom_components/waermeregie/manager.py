@@ -64,6 +64,7 @@ from .const import (
     OPENING_CHECK_DROP_K,
     OVERHEAT_C,
     OVERHEAT_CLEAR_C,
+    STARTUP_GRACE_S,
     STORAGE_KEY_CONFIG,
     STORAGE_KEY_STATE,
     STORAGE_VERSION,
@@ -179,6 +180,7 @@ class WaermeregieManager:
         # Nur eine Auswertung zur selben Zeit (19.11.2026: Minutentakt lief mitten
         # in den Startbefehl hinein und hielt den Ofen für "von Hand aus")
         self._lock = asyncio.Lock()
+        self._started_at: datetime | None = None
 
     # --- Laden und Speichern ---------------------------------------------------
     async def async_load(self, initial_stove: str | None = None) -> None:
@@ -268,6 +270,7 @@ class WaermeregieManager:
 
     # --- Start / Stop ------------------------------------------------------------
     async def async_start(self) -> None:
+        self._started_at = dt_util.now()
         self._subscribe_entities()
         self._unsub_timer = async_track_time_interval(
             self.hass, self._timer, timedelta(seconds=EVALUATE_INTERVAL_S)
@@ -452,6 +455,16 @@ class WaermeregieManager:
         sc = self.config["stove"]
         stove = engine.StoveObs()
         st = self._state(sc["climate"])
+        if (
+            st is not None
+            and st.state == "off"
+            and self.state.get("block_start")
+            and self._started_at is not None
+            and now - self._started_at < timedelta(seconds=STARTUP_GRACE_S)
+        ):
+            # Neustart mitten im Heizblock: Startwert "aus" der Ofen-Integration nicht als
+            # Ende des Blocks lesen, sondern abwarten, bis der Ofen seinen echten Zustand meldet
+            st = None
         if st is not None:
             stove = engine.StoveObs(
                 available=True,

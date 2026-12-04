@@ -21,6 +21,9 @@ PANEL_ELEMENT: Final = "waermeregie-panel"
 
 EVALUATE_INTERVAL_S: Final = 60  # Regel spätestens jede Minute neu rechnen
 DEBOUNCE_S: Final = 5  # nach Zustandsänderungen kurz sammeln
+# Nach dem Start der Wärmeregie (HA-Neustart, Neuladen): so lange gilt ein Ofen, der mitten im
+# Heizblock "aus" meldet, als noch nicht erreichbar (Integration meldet am Anfang oft Startwerte)
+STARTUP_GRACE_S: Final = 300
 LOG_LENGTH: Final = 100
 
 MODE_SHADOW: Final = "shadow"
