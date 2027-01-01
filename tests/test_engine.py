@@ -568,11 +568,11 @@ def _warmup(now, minutes=90, start_offset=0):
     }
 
 
-def test_warmup_starts_even_when_warm_and_away():
+def test_warmup_starts_when_below_normal_target_and_away():
     cfg = sample_config()
     now = at(16, "12:00")  # Bürotag: Abwesend (Ofen nur Frostschutz)
     state = {**engine.empty_state(), "warmup": _warmup(now)}
-    r = run(cfg, state, obs(now, wz=21.5, sz=19.5, occupied=False))
+    r = run(cfg, state, obs(now, wz=17.0, sz=15.0, occupied=False))
     assert ("stove_start",) in r.actions
     assert r.status["warmup"]["active"] is True
     assert "Aufheizen" in r.status["stove"]["reason"]
@@ -975,15 +975,21 @@ def test_cold_with_cold_boiler_starts_stove_at_once():
     assert ("stove_start",) in r.actions
 
 
-def test_cold_starts_stove_even_when_sensors_say_warm_enough():
-    """21.11.2026: Wohnräume 0,1 K über Ziel, Kessel kalt, trotzdem soll der Ofen heizen."""
+def test_cold_does_not_start_stove_when_sensors_say_warm_enough():
+    """01.01.2027 (ersetzt die Regel vom 21.11.2026): über dem normalen Ziel kein Start."""
     cfg = sample_config(mode="active")
     now = at(16, "06:10")
     state = {**engine.empty_state(), "warmup": _cold(now)}
     r = run(cfg, state, obs(now, wz=22.1, sz=20.1, stove=_idle(21.5)))
+    assert ("stove_start",) not in r.actions
+    assert any("Mir ist kalt: kein Start" in t for t in r.log)
+    # knapp unter dem normalen Ziel: Start
+    r = run(
+        cfg,
+        engine.empty_state() | {"warmup": _cold(now)},
+        obs(now, wz=20.9, sz=18.9, stove=_idle(21.5)),
+    )
     assert ("stove_start",) in r.actions
-    assert r.status["warmup"]["cold"] is True
-    assert any("Mir ist kalt" in t for t in r.log)
 
 
 def test_cold_residual_can_be_switched_off():
@@ -1301,17 +1307,8 @@ def test_warmup_does_not_start_when_house_already_warm():
     r = run(cfg, r.state, obs(now + timedelta(minutes=1), wz=23.0, sz=21.0, stove=_idle(47.0)))
     assert not any("schon warm genug" in t for t in r.log)
     # wird es kühler als das Aufheiz-Ziel, startet der Ofen noch
-    r = run(cfg, r.state, obs(now + timedelta(minutes=30), wz=21.5, sz=19.5, stove=_idle(40.0)))
+    r = run(cfg, r.state, obs(now + timedelta(minutes=30), wz=20.8, sz=18.8, stove=_idle(40.0)))
     assert ("stove_start",) in r.actions
-
-
-def test_cold_does_not_start_when_house_far_above_target():
-    cfg = sample_config(mode="active")
-    now = at(16, "18:00")
-    state = {**engine.empty_state(), "warmup": _cold(now)}
-    r = run(cfg, state, obs(now, wz=24.0, sz=22.0, stove=_idle(30.0)))  # mehr als 1,5 K drüber
-    assert ("stove_start",) not in r.actions
-    assert any("Mir ist kalt: kein Start" in t for t in r.log)
 
 
 def test_warmup_block_ends_when_target_reached_and_water_hot():

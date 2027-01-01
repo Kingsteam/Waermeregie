@@ -321,6 +321,7 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
     room_status = []
     weighted_sum = 0.0
     weight_total = 0.0
+    normal_sum = 0.0  # Abweichung vom normalen Ziel der laufenden Szene, ohne Aufheiz-Zuschlag
     frost_need = False
     floor = p["night_floor_c"] if policy == STOVE_FROST_ONLY else p["frost_c"]
     alerts = []
@@ -392,6 +393,11 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
                 frost_need = True
             if not is_open and recover_until is None:
                 weighted_sum += room["importance"] * deficit
+                normal_target = room["targets"].get(scene["id"], scene["default_target"])
+                normal_target = _clamp_target(
+                    normal_target + boost - (p["warmup_extra_k"] if warmup_active else 0.0)
+                )
+                normal_sum += room["importance"] * (normal_target - ro.temperature)
                 weight_total += room["importance"]
             temp_sum += room["importance"] * ro.temperature
             target_sum += room["importance"] * target
@@ -434,6 +440,7 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             }
         )
     house_deficit = round(weighted_sum / weight_total, 2) if weight_total else None
+    normal_deficit = round(normal_sum / weight_total, 2) if weight_total else None
     room_k = p.get("room_start_below_k", 0) or 0
     # bewohnte (oder als kalt gemeldete) Räume, die so weit unter Ziel sind, dass sie Wärme
     # brauchen; cold_room = der kälteste, need_k = was alle zusammen brauchen
@@ -738,24 +745,29 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             and house_deficit >= p["start_below_k"]
         )
         warmup_start = warmup_active and not warmup.get("started")
-        if warmup_start and cold_room is None and house_deficit is not None and not frost_need:
+        if (
+            warmup_active
+            and cold_room is None
+            and normal_deficit is not None
+            and normal_deficit <= 0
+            and not frost_need
+        ):
+            want_comfort = False  # auch der Aufheiz-Zuschlag startet den Ofen nicht von selbst
+        if warmup_start and cold_room is None and normal_deficit is not None and not frost_need:
             # Vor jedem Start prüfen, ob es nicht schon warm genug ist (Besitzer 01.01.2027:
-            # 22:13 "Haus aufheizen" bei 0,7 K über Ziel, Wasser danach 91 °C). "Haus
-            # aufheizen" zählt gegen das Aufheiz-Ziel; "Mir ist kalt" übersteuert die
-            # Fühler (21.11.2026) und wird nur bei deutlich zu warmem Haus nicht gestartet.
-            if warmup.get("cold"):
-                hard = p["hard_stop_above_k"]
-                warm_enough = bool(hard) and house_deficit <= -hard
-            else:
-                warm_enough = house_deficit <= 0
+            # 22:13 "Haus aufheizen" bei 0,7 K über Ziel, Wasser danach 91 °C). Es zählt das
+            # normale Ziel der laufenden Szene, ohne den Aufheiz-Zuschlag; auch "Mir ist kalt"
+            # startet dann nicht (es übersteuerte die Fühler noch am 21.11.2026).
+            warm_enough = normal_deficit <= 0
             if warm_enough:
                 if not warmup.get("skip_logged"):
                     warmup["skip_logged"] = True
                     kind = "Mir ist kalt" if warmup.get("cold") else "Aufheizen"
-                    log.append(f"{kind}: kein Start, es ist schon warm genug ({deficit_txt})")
+                    over = f"Wohnräume {_fmt_k(-normal_deficit)} K über dem Ziel"
+                    log.append(f"{kind}: kein Start, es ist schon warm genug ({over})")
                     activity.append(
                         f"{kind}: Der Ofen startet nicht, im Haus ist es schon warm genug "
-                        f"({deficit_txt}). Wird es kühler, startet er noch."
+                        f"({over}). Wird es kühler, startet er noch."
                     )
                 warmup_start = False
             else:
