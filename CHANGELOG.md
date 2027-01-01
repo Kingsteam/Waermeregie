@@ -4,6 +4,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.17.1] - 2027-01-01
+### Geändert
+- **Nicht überheizen**: Am Abend des 01.01. startete „Haus aufheizen“ bei 0,7 K über Ziel, das Wasser stieg bis 91 °C und der Kesselschutz griff.
+  - „Haus aufheizen“ und „Mir ist kalt“ prüfen vor dem Start das normale Ziel der laufenden Szene (ohne Aufheiz-Zuschlag). Ist das Haus dort oder darüber, startet der Ofen nicht; das Protokoll sagt warum. Wird es kühler, startet er noch. Räume mit Personen, die zu kalt sind, und Frostschutz gehen vor.
+  - Ein durch Aufheizen gestarteter Block endet jetzt auch während des Aufheizens, sobald das Ziel erreicht ist. Das gilt auch, wenn der Ofen nach einer Selbstabschaltung wieder zündet.
+  - Kesselschutz: Die Heizkörper öffnen 1 K über der Raumtemperatur, mindestens 26 °C, höchstens 30 °C. Vorher blieb es bei 26 °C, warme Räume schlossen.
+- **Neustart im Heizblock**: Meldet der Ofen in den ersten 5 Minuten nach einem Start der Wärmeregie „aus“, beendet das den Block nicht mehr.
+- Sicherheitsgrenzen unverändert (90/75 °C).
+
 ## [0.17.0] - 2026-11-30
 ### Geändert
 - **Oberfläche ganz im Ebenen-Stil des Hauses** (Theme „HW18 Ebenen“), mit Rückfall auf die Farben von Home Assistant, wenn ein anderes Theme läuft.
