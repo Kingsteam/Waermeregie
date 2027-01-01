@@ -1,3 +1,4 @@
 pytest-homeassistant-custom-component==0.13.375
 home-assistant-frontend==20260930.5
 ruff==0.17.5
+habluetooth<10  # 10.x entfernt recover_adapter, das die Testumgebung noch patcht (01.01.2027)
