@@ -1282,3 +1282,60 @@ def test_block_stops_when_house_well_over_target_even_if_room_still_below():
     r = run(cfg, r.state, obs(start + timedelta(minutes=91), wz=20.8, sz=24.0, stove=burning))
     assert r.status["house"]["deficit_k"] <= -1.0
     assert ("stove_stop",) in r.actions
+
+
+# --- Nicht überheizen (Besitzer 01.01.2027) -----------------------------------------
+
+
+def test_warmup_does_not_start_when_house_already_warm():
+    """22:13 "Haus aufheizen" bei 0,7 K über Ziel: kein Start, später doch, wenn es kühler wird."""
+    cfg = sample_config(mode="active")
+    now = at(16, "12:00")
+    state = {**engine.empty_state(), "warmup": _warmup(now)}
+    r = run(cfg, state, obs(now, wz=23.0, sz=21.0, stove=_idle(47.0)))
+    assert ("stove_start",) not in r.actions
+    assert r.state["block_start"] is None
+    assert any("schon warm genug" in t for t in r.log)
+    assert r.activity and "schon warm genug" in r.activity[0]
+    # nächste Runde: nicht noch einmal melden
+    r = run(cfg, r.state, obs(now + timedelta(minutes=1), wz=23.0, sz=21.0, stove=_idle(47.0)))
+    assert not any("schon warm genug" in t for t in r.log)
+    # wird es kühler als das Aufheiz-Ziel, startet der Ofen noch
+    r = run(cfg, r.state, obs(now + timedelta(minutes=30), wz=21.5, sz=19.5, stove=_idle(40.0)))
+    assert ("stove_start",) in r.actions
+
+
+def test_cold_does_not_start_when_house_far_above_target():
+    cfg = sample_config(mode="active")
+    now = at(16, "18:00")
+    state = {**engine.empty_state(), "warmup": _cold(now)}
+    r = run(cfg, state, obs(now, wz=24.0, sz=22.0, stove=_idle(30.0)))  # mehr als 1,5 K drüber
+    assert ("stove_start",) not in r.actions
+    assert any("Mir ist kalt: kein Start" in t for t in r.log)
+
+
+def test_warmup_block_ends_when_target_reached_and_water_hot():
+    cfg = sample_config(mode="active")
+    cfg["parameters"]["hard_stop_above_k"] = 0
+    now = at(16, "18:00")
+    state = {**engine.empty_state(), "warmup": _warmup(now, minutes=120)}
+    r = run(cfg, state, obs(now, wz=21.0, sz=19.0, stove=_idle(30.0)))
+    assert ("stove_start",) in r.actions
+    r = run(cfg, r.state, obs(now + timedelta(minutes=35), wz=22.6, sz=20.6, stove=_burning(80)))
+    assert r.state["block_start"] is None
+    assert ("stove_stop",) in r.actions
+
+
+def test_overheat_opens_radiators_above_actual_temperature():
+    cfg = sample_config(mode="active")
+    start = at(16, "07:00")
+    state = {
+        **engine.empty_state(),
+        "block_start": start.isoformat(),
+        "starts": [start.isoformat()],
+    }
+    r = run(cfg, state, obs(start + timedelta(minutes=10), wz=27.3, sz=24.8, stove=_burning(91.0)))
+    sets = {a[1]: a[2] for a in r.actions if a[0] == "radiator"}
+    assert sets and all(v >= 26.0 for v in sets.values())
+    assert max(sets.values()) == 28.5  # 27,3 + 1 K, auf 0,5 gerundet
+    assert max(sets.values()) <= 30.0

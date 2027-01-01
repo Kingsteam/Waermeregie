@@ -504,10 +504,29 @@ async def _configured(hass, hass_ws_client, **params):
     return client, cfg
 
 
-async def test_warmup_now_starts_warm_house(hass: HomeAssistant, setup, hass_ws_client) -> None:
+async def test_warmup_now_does_not_start_warm_house(
+    hass: HomeAssistant, setup, hass_ws_client
+) -> None:
     mode_calls = async_mock_service(hass, "climate", "set_hvac_mode")
     async_mock_service(hass, "climate", "set_temperature")
-    hass.states.async_set("sensor.temp_wohnzimmer", "22.5")  # warm genug
+    hass.states.async_set("sensor.temp_wohnzimmer", "22.5")  # schon warm genug
+    client, _ = await _configured(hass, hass_ws_client)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/mode", "mode": "active"})
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": f"{DOMAIN}/warmup", "minutes": 90})
+    msg = await client.receive_json()
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+    assert not any(c.data.get("hvac_mode") == "heat" for c in mode_calls)
+    mgr = hass.data[DOMAIN]
+    assert any("schon warm genug" in e["text"] for e in mgr.log)
+
+
+async def test_warmup_now_starts_cool_house(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    mode_calls = async_mock_service(hass, "climate", "set_hvac_mode")
+    async_mock_service(hass, "climate", "set_temperature")
+    hass.states.async_set("sensor.temp_wohnzimmer", "21.6")  # über Komfort-Ziel, unter Aufheiz-Ziel
     client, _ = await _configured(hass, hass_ws_client)
     await client.send_json_auto_id({"type": f"{DOMAIN}/mode", "mode": "active"})
     assert (await client.receive_json())["success"]
