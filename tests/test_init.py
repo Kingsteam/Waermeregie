@@ -504,10 +504,29 @@ async def _configured(hass, hass_ws_client, **params):
     return client, cfg
 
 
-async def test_warmup_now_starts_warm_house(hass: HomeAssistant, setup, hass_ws_client) -> None:
+async def test_warmup_now_does_not_start_warm_house(
+    hass: HomeAssistant, setup, hass_ws_client
+) -> None:
     mode_calls = async_mock_service(hass, "climate", "set_hvac_mode")
     async_mock_service(hass, "climate", "set_temperature")
-    hass.states.async_set("sensor.temp_wohnzimmer", "22.5")  # warm genug
+    hass.states.async_set("sensor.temp_wohnzimmer", "22.5")  # schon warm genug
+    client, _ = await _configured(hass, hass_ws_client)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/mode", "mode": "active"})
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": f"{DOMAIN}/warmup", "minutes": 90})
+    msg = await client.receive_json()
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+    assert not any(c.data.get("hvac_mode") == "heat" for c in mode_calls)
+    mgr = hass.data[DOMAIN]
+    assert any("schon warm genug" in e["text"] for e in mgr.log)
+
+
+async def test_warmup_now_starts_cool_house(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    mode_calls = async_mock_service(hass, "climate", "set_hvac_mode")
+    async_mock_service(hass, "climate", "set_temperature")
+    hass.states.async_set("sensor.temp_wohnzimmer", "20.9")  # knapp unter dem Komfort-Ziel
     client, _ = await _configured(hass, hass_ws_client)
     await client.send_json_auto_id({"type": f"{DOMAIN}/mode", "mode": "active"})
     assert (await client.receive_json())["success"]
@@ -1282,3 +1301,35 @@ async def test_refill_allowed_for_everyone_and_adds_full_bag(
     # Einstellungen bleiben Verwaltern vorbehalten
     await client.send_json_auto_id({"type": f"{DOMAIN}/config/save", "config": {}})
     assert not (await client.receive_json())["success"]
+
+
+async def test_restart_in_block_ignores_initial_off_of_stove(
+    hass: HomeAssistant, setup, hass_ws_client
+) -> None:
+    """HA-Neustart mitten im Heizblock: ein Start-"aus" des Ofens beendet den Block nicht."""
+    hvac_calls = async_mock_service(hass, "climate", "set_hvac_mode")
+    async_mock_service(hass, "climate", "set_temperature")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/config"})
+    cfg = room_config((await client.receive_json())["result"]["config"])
+    cfg["mode"] = "active"
+    assert (await save(hass, client, cfg))["success"]
+    await hass.async_block_till_done()
+    mgr = hass.data[DOMAIN]
+    assert mgr.state["block_start"]  # Block läuft
+    hass.states.async_set("climate.pelletofen", "heat", {"hvac_action": "heating"})
+    await mgr.async_evaluate()
+    # Neustart: Wärmeregie wird entladen und neu geladen, der Ofen meldet zuerst "aus"
+    assert await hass.config_entries.async_unload(setup.entry_id)
+    hass.states.async_set("climate.pelletofen", "off", {"hvac_action": "off"})
+    assert await hass.config_entries.async_setup(setup.entry_id)
+    await hass.async_block_till_done()
+    mgr = hass.data[DOMAIN]
+    assert mgr.state["block_start"], "Block darf durch das Start-aus nicht enden"
+    assert mgr.status["stove"]["phase"] == "block"
+    hvac_calls.clear()
+    # danach meldet der Ofen seinen echten Zustand: weiter im Block
+    hass.states.async_set("climate.pelletofen", "heat", {"hvac_action": "heating"})
+    await mgr.async_evaluate()
+    assert mgr.state["block_start"]
+    assert not [c for c in hvac_calls if c.data.get("hvac_mode") == "off"]

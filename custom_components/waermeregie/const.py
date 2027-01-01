@@ -21,6 +21,9 @@ PANEL_ELEMENT: Final = "waermeregie-panel"
 
 EVALUATE_INTERVAL_S: Final = 60  # Regel spätestens jede Minute neu rechnen
 DEBOUNCE_S: Final = 5  # nach Zustandsänderungen kurz sammeln
+# Nach dem Start der Wärmeregie (HA-Neustart, Neuladen): so lange gilt ein Ofen, der mitten im
+# Heizblock "aus" meldet, als noch nicht erreichbar (Integration meldet am Anfang oft Startwerte)
+STARTUP_GRACE_S: Final = 300
 LOG_LENGTH: Final = 100
 
 MODE_SHADOW: Final = "shadow"
@@ -84,6 +87,8 @@ ROOM_TARGET_LIMITS: Final = (5.0, 28.0)  # Zieltemperatur Raum / Heizkörper
 OVERHEAT_C: Final = 90.0
 OVERHEAT_CLEAR_C: Final = 75.0
 OVERHEAT_RADIATOR_C: Final = 26.0
+OVERHEAT_RADIATOR_MAX_C: Final = 30.0  # höchster Wert, den die Heizkörper-Ventile annehmen
+OVERHEAT_RADIATOR_OVER_K: Final = 1.0  # Kesselschutz: so viel über dem Ist-Wert öffnen
 MAX_OVERRIDE_MIN: Final = 24 * 60
 MAX_PAUSE_MIN: Final = 24 * 60
 MAX_BOOST_K: Final = 3.0

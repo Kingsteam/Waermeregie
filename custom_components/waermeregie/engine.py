@@ -24,6 +24,8 @@ from .const import (
     OVERHEAT_C,
     OVERHEAT_CLEAR_C,
     OVERHEAT_RADIATOR_C,
+    OVERHEAT_RADIATOR_MAX_C,
+    OVERHEAT_RADIATOR_OVER_K,
     PARAMETER_LIMITS,
     REIGNITE_RESEND_MIN,
     REIGNITE_WINDOW_MIN,
@@ -319,6 +321,7 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
     room_status = []
     weighted_sum = 0.0
     weight_total = 0.0
+    normal_sum = 0.0  # Abweichung vom normalen Ziel der laufenden Szene, ohne Aufheiz-Zuschlag
     frost_need = False
     floor = p["night_floor_c"] if policy == STOVE_FROST_ONLY else p["frost_c"]
     alerts = []
@@ -390,6 +393,11 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
                 frost_need = True
             if not is_open and recover_until is None:
                 weighted_sum += room["importance"] * deficit
+                normal_target = room["targets"].get(scene["id"], scene["default_target"])
+                normal_target = _clamp_target(
+                    normal_target + boost - (p["warmup_extra_k"] if warmup_active else 0.0)
+                )
+                normal_sum += room["importance"] * (normal_target - ro.temperature)
                 weight_total += room["importance"]
             temp_sum += room["importance"] * ro.temperature
             target_sum += room["importance"] * target
@@ -432,6 +440,7 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             }
         )
     house_deficit = round(weighted_sum / weight_total, 2) if weight_total else None
+    normal_deficit = round(normal_sum / weight_total, 2) if weight_total else None
     room_k = p.get("room_start_below_k", 0) or 0
     # bewohnte (oder als kalt gemeldete) Räume, die so weit unter Ziel sind, dass sie Wärme
     # brauchen; cold_room = der kälteste, need_k = was alle zusammen brauchen
@@ -669,7 +678,6 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
                 notices.append(f"Der von Hand gestartete Ofen wurde ausgeschaltet: {deficit_txt}.")
         elif (
             reached
-            and not warmup_active
             and not frost_need
             and elapsed >= PARAMETER_LIMITS["min_burn_min"][0]
             and (state.get("block_warmup") or (water is not None and water >= p["dump_start_c"]))
@@ -677,7 +685,11 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             # 23.11.2026: Start wegen "Mir ist kalt", das 7 min später ablief; der Block lief
             # trotzdem die volle Mindestbrenndauer, Haus 2 K über Ziel, Wasser 82 °C
             stop_reason = (
-                f"Ziel erreicht, Aufheizen ist vorbei ({deficit_txt})"
+                (
+                    f"Ziel erreicht ({deficit_txt})"
+                    if warmup_active
+                    else f"Ziel erreicht, Aufheizen ist vorbei ({deficit_txt})"
+                )
                 if state.get("block_warmup")
                 else f"Ziel erreicht, Kessel schon heiß ({_fmt_c(water)} °C, {deficit_txt})"
             )
@@ -733,6 +745,33 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             and house_deficit >= p["start_below_k"]
         )
         warmup_start = warmup_active and not warmup.get("started")
+        if (
+            warmup_active
+            and cold_room is None
+            and normal_deficit is not None
+            and normal_deficit <= 0
+            and not frost_need
+        ):
+            want_comfort = False  # auch der Aufheiz-Zuschlag startet den Ofen nicht von selbst
+        if warmup_start and cold_room is None and normal_deficit is not None and not frost_need:
+            # Vor jedem Start prüfen, ob es nicht schon warm genug ist (Besitzer 01.01.2027:
+            # 22:13 "Haus aufheizen" bei 0,7 K über Ziel, Wasser danach 91 °C). Es zählt das
+            # normale Ziel der laufenden Szene, ohne den Aufheiz-Zuschlag; auch "Mir ist kalt"
+            # startet dann nicht (es übersteuerte die Fühler noch am 21.11.2026).
+            warm_enough = normal_deficit <= 0
+            if warm_enough:
+                if not warmup.get("skip_logged"):
+                    warmup["skip_logged"] = True
+                    kind = "Mir ist kalt" if warmup.get("cold") else "Aufheizen"
+                    over = f"Wohnräume {_fmt_k(-normal_deficit)} K über dem Ziel"
+                    log.append(f"{kind}: kein Start, es ist schon warm genug ({over})")
+                    activity.append(
+                        f"{kind}: Der Ofen startet nicht, im Haus ist es schon warm genug "
+                        f"({over}). Wird es kühler, startet er noch."
+                    )
+                warmup_start = False
+            else:
+                warmup["skip_logged"] = False
         cold = warmup_start and bool(warmup.get("cold"))
         if cold:
             # "Mir ist kalt": die Regel entscheidet. Ist im Kessel noch Wärme, reichen
@@ -957,7 +996,14 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
         if rs["open"]:
             setpoint = p["frost_c"]
         elif overheat:
-            setpoint = OVERHEAT_RADIATOR_C  # Wärme aus dem Kessel abführen
+            # Wärme aus dem Kessel abführen: das Ventil öffnet nur über der Raumtemperatur
+            # (01.01.2027: 26 °C bei 27 °C Ist schloss vier Heizkörper), Ventile gehen bis 30 °C
+            setpoint = OVERHEAT_RADIATOR_C
+            if rs["temperature"] is not None:
+                setpoint = min(
+                    OVERHEAT_RADIATOR_MAX_C,
+                    max(setpoint, fuzzy.round_half(rs["temperature"] + OVERHEAT_RADIATOR_OVER_K)),
+                )
         else:
             heating = in_block_now or preparing or residual_open
             warm_enough = rs["deficit_k"] is not None and rs["deficit_k"] <= -p["stop_above_k"]
@@ -984,7 +1030,7 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
                 if extra > 0:
                     setpoint = max(setpoint, fuzzy.round_half(base + extra))
         rs["dump_extra_k"] = extra
-        setpoint = _clamp_target(setpoint)
+        setpoint = setpoint if overheat and not rs["open"] else _clamp_target(setpoint)
         rs["radiator_setpoint"] = setpoint
         for entity in room["radiators"]:
             last = state["radiators"].get(entity)
