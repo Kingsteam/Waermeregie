@@ -976,14 +976,14 @@ def test_cold_with_cold_boiler_starts_stove_at_once():
 
 
 def test_cold_does_not_start_stove_when_sensors_say_warm_enough():
-    """01.01.2027 (ersetzt die Regel vom 21.11.2026): über dem normalen Ziel kein Start."""
+    """02.01.2027: "Mir ist kalt" zählt gegen das angehobene Ziel; darüber kein Start."""
     cfg = sample_config(mode="active")
     now = at(16, "06:10")
     state = {**engine.empty_state(), "warmup": _cold(now)}
     r = run(cfg, state, obs(now, wz=22.1, sz=20.1, stove=_idle(21.5)))
     assert ("stove_start",) not in r.actions
     assert any("Mir ist kalt: kein Start" in t for t in r.log)
-    # knapp unter dem normalen Ziel: Start
+    # unter dem angehobenen Ziel: Start
     r = run(
         cfg,
         engine.empty_state() | {"warmup": _cold(now)},
@@ -1336,3 +1336,16 @@ def test_overheat_opens_radiators_above_actual_temperature():
     assert sets and all(v >= 26.0 for v in sets.values())
     assert max(sets.values()) == 28.5  # 27,3 + 1 K, auf 0,5 gerundet
     assert max(sets.values()) <= 30.0
+
+
+def test_cold_heats_above_normal_target_and_ends_at_raised_target():
+    """18:19-Fall: über dem normalen, aber 0,6 K unter dem angehobenen Ziel: heizt und endet."""
+    cfg = sample_config(mode="active")
+    cfg["parameters"]["hard_stop_above_k"] = 0
+    now = at(16, "18:19")  # Komfort 21 / 19, beim Aufheizen 1 K mehr
+    state = {**engine.empty_state(), "warmup": _cold(now, minutes=120)}
+    r = run(cfg, state, obs(now, wz=21.4, sz=19.4, stove=_idle(30.0)))
+    assert ("stove_start",) in r.actions
+    r = run(cfg, r.state, obs(now + timedelta(minutes=35), wz=22.4, sz=20.4, stove=_burning(80)))
+    assert r.state["block_start"] is None
+    assert ("stove_stop",) in r.actions

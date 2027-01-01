@@ -4,6 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.17.2] - 2027-01-02
+### Geändert
+- **„Mir ist kalt“ heizt wieder über das normale Ziel hinaus**, wie der Besitzer es wollte: Es zählt gegen das angehobene Ziel (Aufheiz-Szene plus Zuschlag). Sind die Räume schon dort oder darüber, startet der Ofen nicht; die Restwärme-Prüfung bleibt.
+- „Haus aufheizen“ und jeder andere Start prüfen weiter gegen das normale Ziel der laufenden Szene (0.17.1).
+
 ## [0.17.1] - 2027-01-01
 ### Geändert
 - **Nicht überheizen**: Am Abend des 01.01. startete „Haus aufheizen“ bei 0,7 K über Ziel, das Wasser stieg bis 91 °C und der Kesselschutz griff.

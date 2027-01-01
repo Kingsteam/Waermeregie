@@ -745,25 +745,29 @@ def evaluate(config: dict, state: dict, obs: Observation) -> Result:
             and house_deficit >= p["start_below_k"]
         )
         warmup_start = warmup_active and not warmup.get("started")
+        is_cold = bool(warmup_active and warmup.get("cold"))
+        # "Mir ist kalt" zählt gegen das angehobene Ziel (Aufheiz-Szene plus Zuschlag), jeder
+        # andere Start gegen das normale Ziel der laufenden Szene (Besitzer 02.01.2027)
+        gate = house_deficit if is_cold else normal_deficit
         if (
             warmup_active
+            and not is_cold
             and cold_room is None
-            and normal_deficit is not None
-            and normal_deficit <= 0
             and not frost_need
+            and (gate is not None and gate <= 0)
         ):
             want_comfort = False  # auch der Aufheiz-Zuschlag startet den Ofen nicht von selbst
-        if warmup_start and cold_room is None and normal_deficit is not None and not frost_need:
+        if warmup_start and cold_room is None and gate is not None and not frost_need:
             # Vor jedem Start prüfen, ob es nicht schon warm genug ist (Besitzer 01.01.2027:
-            # 22:13 "Haus aufheizen" bei 0,7 K über Ziel, Wasser danach 91 °C). Es zählt das
-            # normale Ziel der laufenden Szene, ohne den Aufheiz-Zuschlag; auch "Mir ist kalt"
-            # startet dann nicht (es übersteuerte die Fühler noch am 21.11.2026).
-            warm_enough = normal_deficit <= 0
+            # 22:13 "Haus aufheizen" bei 0,7 K über Ziel, Wasser danach 91 °C). "Mir ist kalt"
+            # ist ein ausdrücklicher Wunsch und darf über das normale Ziel hinaus heizen, aber
+            # nicht über das angehobene.
+            warm_enough = gate <= 0
             if warm_enough:
                 if not warmup.get("skip_logged"):
                     warmup["skip_logged"] = True
                     kind = "Mir ist kalt" if warmup.get("cold") else "Aufheizen"
-                    over = f"Wohnräume {_fmt_k(-normal_deficit)} K über dem Ziel"
+                    over = f"Wohnräume {_fmt_k(-gate)} K über dem Ziel"
                     log.append(f"{kind}: kein Start, es ist schon warm genug ({over})")
                     activity.append(
                         f"{kind}: Der Ofen startet nicht, im Haus ist es schon warm genug "
